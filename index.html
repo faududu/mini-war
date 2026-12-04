@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mini War 3</title>
+<title>Mini War: OVERDRIVE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -374,7 +374,7 @@ body{background:var(--noise),radial-gradient(ellipse at 50% 30%,#e0603a 0%,#8c2a
 <div id="title">
   <div class="logo-wrap">
     <span class="swords">⚔️</span>
-    <h1 class="logo">MINI WAR <span class="two">3</span></h1>
+    <h1 class="logo">MINI WAR <span class="two">OVERDRIVE</span></h1>
     <div class="logo-sub">CONQUER THE WORLD</div>
   </div>
   <div id="setup" style="display:flex;flex-direction:column;align-items:center;gap:12px">
@@ -410,7 +410,7 @@ body{background:var(--noise),radial-gradient(ellipse at 50% 30%,#e0603a 0%,#8c2a
 <!-- GAME -->
 <div id="game">
   <div id="top">
-    <div class="mini-logo">MINI WAR 3</div>
+    <div class="mini-logo">MINI WAR: OVERDRIVE</div>
     <div class="turnchip" id="turnChip"></div>
     <div class="round" id="roundLbl"></div>
     <div class="netb" id="netB" style="display:none"></div>
@@ -445,29 +445,29 @@ body{background:var(--noise),radial-gradient(ellipse at 50% 30%,#e0603a 0%,#8c2a
    ========================================================= */
 const pl_=(n,w,ws)=>n+' '+(n===1?w:(ws||w+'s'));
 const EMP = [
-  {name:'Roman Legion', crest:'🦅', color:'#c62f2f', dark:'#7a1515', light:'#f0705f', hero:'Julius Caesar', hicon:'🗡️', ab:'VENI VIDI VICI', pw:'fury', n:[2,3,4,5],
+  {name:'Thunder Wolves', crest:'🐺', color:'#ff3b5c', dark:'#99102a', light:'#ff8aa0', hero:'Storm Alpha', hicon:'⚡', ab:'THUNDER HOWL', pw:'fury', n:[1,2,2,3],
    t:n=>`+1 on all your attack 🎲 in your next ${pl_(n,'roll')}.`},
-  {name:'Spartans', crest:'🛡️', color:'#2563c9', dark:'#123a80', light:'#66a0f2', hero:'King Leonidas', hicon:'⚔️', ab:'THIS IS SPARTA', pw:'shield', n:[1,2,2,3],
+  {name:'Iron Golems', crest:'🗿', color:'#3a7bff', dark:'#14389c', light:'#8db2ff', hero:'Granite King', hicon:'🪨', ab:'STONE SKIN', pw:'shield', n:[1,1,2,2],
    t:n=>`Protect ${pl_(n,'territory','territories')} until your next turn. Nobody can attack them!`},
-  {name:'Egyptians', crest:'☀️', color:'#2c8f3c', dark:'#14551f', light:'#69cc77', hero:'Queen Cleopatra', hicon:'👑', ab:'NILE HARVEST', pw:'drums', n:[2,3,4,5],
+  {name:'Sun Phoenix', crest:'🔥', color:'#19b85a', dark:'#0a6a31', light:'#6fe39c', hero:'Solara', hicon:'🌞', ab:'REBORN IN FIRE', pw:'drums', n:[2,3,3,4],
    t:n=>`Get ${n} extra troops to place.`},
-  {name:'Mongol Horde', crest:'🐎', color:'#7b3fc4', dark:'#47207f', light:'#a982ea', hero:'Genghis Khan', hicon:'🏹', ab:'LIGHTNING RIDE', pw:'blitz', n:[1,2,2,3],
+  {name:'Shadow Cats', crest:'🐈‍⬛', color:'#8a4dff', dark:'#4a1fa3', light:'#bf9bff', hero:'Midnight', hicon:'🌙', ab:'SILENT CLAWS', pw:'blitz', n:[1,1,2,2],
    t:n=>`The defender rolls only 1 🎲 in your next ${pl_(n,'roll')}.`},
-  {name:'Vikings', crest:'🪓', color:'#8a5a2b', dark:'#4f3013', light:'#c08a55', hero:'Ragnar Lothbrok', hicon:'🛶', ab:'SHIELD WALL', pw:'fort', n:[1,2,3,4],
+  {name:'Frost Giants', crest:'❄️', color:'#00b8d9', dark:'#006478', light:'#7fe6f5', hero:'Ymir the Cold', hicon:'🧊', ab:'ICE WALL', pw:'fort', n:[1,2,2,3],
    t:n=>`+1 on all defense 🎲 in ${pl_(n,'territory','territories')} until your next turn.`},
-  {name:'Pirates', crest:'☠️', color:'#c98a12', dark:'#7a5208', light:'#f0c14a', hero:'Captain Blackbeard', hicon:'🏴', ab:'PLUNDER', pw:'thief', n:[1,1,2,2],
+  {name:'Sky Raiders', crest:'🛸', color:'#ffb000', dark:'#9a6200', light:'#ffd66b', hero:'Captain Nova', hicon:'🚀', ab:'TRACTOR BEAM', pw:'thief', n:[1,1,1,2],
    t:n=>`Steal ${pl_(n,'power card')} from the strongest enemy.`},
-  {name:'French Empire', crest:'⚜️', color:'#e0681a', dark:'#8f3a06', light:'#ff9d55', hero:'Napoleon', hicon:'🎖️', ab:'GRANDE ARMÉE', pw:'paths', n:[2,3,4,5],
+  {name:'Neon Dragons', crest:'🐉', color:'#ff6a00', dark:'#9c3a00', light:'#ffa766', hero:'Ryu Zero', hicon:'💥', ab:'DRAGON DASH', pw:'paths', n:[2,2,3,4],
    t:n=>`Move troops ${n} times this turn, through ANY path of your lands.`},
-  {name:'Carthage', crest:'🐘', color:'#13868f', dark:'#0a4b50', light:'#4cc4cc', hero:'Hannibal', hicon:'🏔️', ab:'CROSS THE ALPS', pw:'stamp', n:[2,3,4,5],
+  {name:'Crystal Knights', crest:'💎', color:'#00a88f', dark:'#005c4e', light:'#5fdcc8', hero:'Lady Prism', hicon:'🔷', ab:'DIAMOND ARMOR', pw:'stamp', n:[1,2,2,3],
    t:n=>`In your next ${pl_(n,'roll')}, you lose max 1 troop per roll.`},
-  {name:'British Navy', crest:'⚓', color:'#1f6fb2', dark:'#0d3a63', light:'#5eaee8', hero:'Admiral Nelson', hicon:'🔭', ab:'RULE THE WAVES', pw:'landing', n:[2,3,4,5],
+  {name:'Ocean Krakens', crest:'🐙', color:'#2f5bd3', dark:'#132f80', light:'#7f9cf0', hero:'Tentaclaw', hicon:'🌊', ab:'TIDAL WAVE', pw:'landing', n:[2,3,3,4],
    t:n=>`+1 troop on ${pl_(n,'border land')} (the weakest ones).`},
-  {name:'Athenians', crest:'🦉', color:'#5b6b7a', dark:'#2c3640', light:'#9aabbb', hero:'Aristotle', hicon:'📜', ab:'THE ACADEMY', pw:'wisdom', n:[1,1,2,2],
+  {name:'Cyber Owls', crest:'🤖', color:'#7a8899', dark:'#36404c', light:'#b9c4d1', hero:'Professor Byte', hicon:'💾', ab:'DOWNLOAD', pw:'wisdom', n:[1,1,1,2],
    t:n=>`Get ${pl_(n,'power card')} (you can play next turn).`},
-  {name:'Samurai', crest:'🌸', color:'#d6336c', dark:'#7d1238', light:'#f2789f', hero:'Miyamoto Musashi', hicon:'🗡️', ab:'NEVER SURRENDER', pw:'rebirth', n:[2,3,4,5],
+  {name:'Lava Titans', crest:'🌋', color:'#ff2fa0', dark:'#9a0a5a', light:'#ff86c8', hero:'Magmar', hicon:'🔥', ab:'ERUPTION', pw:'rebirth', n:[2,3,3,4],
    t:n=>`Your SMALLEST army gets +${n} troops.`},
-  {name:'Ninja Clan', crest:'🥷', color:'#3d3d5c', dark:'#1c1c30', light:'#7b7ba3', hero:'Hattori Hanzo', hicon:'💨', ab:'SHADOW STRIKE', pw:'poison', n:[1,2,3,4],
+  {name:'Ghost Ninjas', crest:'👻', color:'#3d3d66', dark:'#1a1a33', light:'#8a8ac2', hero:'Phantom', hicon:'💨', ab:'HAUNT', pw:'poison', n:[1,1,2,3],
    t:n=>`An enemy territory loses ${pl_(n,'troop')}.`}
 ];
 const DEFAULT_NAMES = ['Mateus','Gabriel','Thiago','Teacher'];
@@ -503,7 +503,8 @@ const LINKS = [
   ['Spain','Morocco',1],['Morocco','Egypt'],['Morocco','Nigeria'],['Egypt','Nigeria'],['Nigeria','S. Africa'],['Egypt','S. Africa'],
   ['Germany','Russia'],['Italy','Turkey'],['Russia','Turkey'],['Russia','China'],['Turkey','Arabia'],['Egypt','Arabia'],
   ['Arabia','India'],['India','China'],['China','Japan',1],['Russia','Japan',1],
-  ['India','Indonesia',1],['Indonesia','Australia',1],['Australia','N. Zealand',1]
+  ['India','Indonesia',1],['Indonesia','Australia',1],['Australia','N. Zealand',1],
+  ['Argentina','S. Africa',1],['Mexico','Spain',1],['Egypt','Turkey'],['India','Australia',1],['Japan','Indonesia',1],['Germany','Turkey'],['Colombia','Morocco',1]
 ].map(([a,b,s])=>[TI(a),TI(b),!!s]);
 const ADJ = TERR.map(()=>new Set());
 LINKS.forEach(([a,b])=>{ ADJ[a].add(b); ADJ[b].add(a); });
@@ -511,16 +512,16 @@ const adj=(a,b)=>ADJ[a].has(b);
 const CT = CONT.map((_,c)=>TERR.map((t,i)=>t.c===c?i:-1).filter(i=>i>=0));
 
 const CARDS = {
-  fortify:  {name:'FORTIFY',     icon:'🏰', txt:'+3 troops to place.',                                   say:'"I\'m playing FORTIFY. Three more troops!"'},
-  trade:    {name:'TRADE ROUTE', icon:'💰', txt:'+1 troop on 5 of your border lands.',                    say:'"I\'m playing TRADE ROUTE. More troops on my borders!"'},
-  rebellion:{name:'REBELLION',   icon:'🔥', txt:'An enemy territory loses 2 troops.',                    say:'"I\'m starting a REBELLION in ___!"'},
-  catapult: {name:'CATAPULT',    icon:'🪨', txt:'The defender rolls only 1 🎲 in your next 2 rolls.',     say:'"I\'m using my CATAPULT. Your walls will fall!"'},
-  ambush:   {name:'AMBUSH',      icon:'🏹', txt:'+1 on your attack 🎲 in your next 2 rolls (this turn).', say:'"AMBUSH! Surprise attack!"'},
-  elephant: {name:'WAR ELEPHANTS',icon:'🐘', txt:'You lose max 1 troop per roll, next 2 rolls (this turn).', say:'"Here come my WAR ELEPHANTS!"'},
-  school:   {name:'WAR SCHOOL',  icon:'📜', txt:'Your hero gets +2 XP.',                                 say:'"My hero is studying at the WAR SCHOOL!"'},
-  march:    {name:'FORCED MARCH',icon:'🥾', txt:'+1 extra MOVE this turn.',                              say:'"FORCED MARCH! My troops never sleep!"'},
-  horn:     {name:'WAR HORN',    icon:'📯', txt:'Your hero power is READY now.',                         say:'"Listen to my WAR HORN!"'},
-  spy:      {name:'SPY',         icon:'🕵️', txt:'BLOCK the next power card of an enemy.',                say:'"My SPY is watching you, ___!"'}
+  fortify:  {name:'POWER SURGE', icon:'⚡', txt:'+3 troops to place.',                                   say:'"POWER SURGE! Three more troops!"'},
+  trade:    {name:'SUPPLY DROP', icon:'📦', txt:'+1 troop on 5 of your border lands.',                    say:'"SUPPLY DROP incoming! My borders are stronger!"'},
+  rebellion:{name:'METEOR',      icon:'☄️', txt:'An enemy territory loses 2 troops.',                    say:'"A METEOR is falling on ___!"'},
+  catapult: {name:'EMP BLAST',   icon:'📡', txt:'The defender rolls only 1 🎲 in your next 2 rolls.',     say:'"EMP BLAST! Your defense is offline!"'},
+  ambush:   {name:'CRITICAL HIT',icon:'🎯', txt:'+1 on your attack 🎲 in your next 2 rolls (this turn).', say:'"CRITICAL HIT! You didn\'t see that coming!"'},
+  elephant: {name:'FORCE FIELD',icon:'🛡️', txt:'You lose max 1 troop per roll, next 2 rolls (this turn).', say:'"FORCE FIELD on! I can\'t lose much!"'},
+  school:   {name:'LEVEL UP',    icon:'🆙', txt:'Your hero gets +2 XP.',                                 say:'"LEVEL UP! My hero is getting stronger!"'},
+  march:    {name:'TURBO BOOST', icon:'🏎️', txt:'+1 extra MOVE this turn.',                              say:'"TURBO BOOST! One more move!"'},
+  horn:     {name:'RECHARGE',    icon:'🔋', txt:'Your hero power is READY now.',                         say:'"RECHARGE! My power is ready!"'},
+  spy:      {name:'HACKER',      icon:'💻', txt:'BLOCK the next power card of an enemy.',                say:'"My HACKER is blocking you, ___!"'}
 };
 const CARD_KEYS = Object.keys(CARDS);
 const SYMS=['■','▲','●'], SYMC=['#2563c9','#c62f2f','#2c8f3c'];
@@ -613,9 +614,36 @@ function misspell(w){ const out=new Set(); let g=0;
     if(r===0&&i<a.length-1){ [a[i],a[i+1]]=[a[i+1],a[i]]; } else if(r===1){ a.splice(i,0,a[i]); } else if(r===2&&a.length>4){ a.splice(i,1); } else { const v='aeiou', k=a.findIndex((c,j)=>j>=i&&v.includes(c)); if(k>=0) a[k]=v[(v.indexOf(a[k])+1+rnd(4))%5]; }
     const s=a.join(''); if(s!==w) out.add(s); }
   return [...out]; }
+
+const CH_PHR = [['give up','stop trying'],['run out of','have no more'],['look forward to','be excited about'],['put off','postpone'],['figure out','understand / solve'],
+  ['turn down','refuse'],['get over','recover from'],['come up with','create an idea'],['break down','stop working'],['show off','try to impress'],['back up','support'],
+  ['call off','cancel'],['look up to','admire'],['set up','prepare / organize'],['take after','look like a parent'],['bring up','mention a topic'],['hold on','wait a moment'],['find out','discover']];
+const CH_IDI = [['It\'s a piece of cake.','It\'s very easy.'],['Break a leg!','Good luck!'],['I\'m on the fence.','I can\'t decide.'],['Hit the books.','Study hard.'],
+  ['It costs an arm and a leg.','It\'s very expensive.'],['Spill the beans.','Tell the secret.'],['Under the weather.','A little sick.'],['Once in a blue moon.','Very rarely.'],
+  ['Let the cat out of the bag.','Reveal a secret by mistake.'],['The ball is in your court.','It\'s your decision now.'],['Call it a day.','Stop working for today.'],['Hit the sack.','Go to bed.']];
+const CH_FIX = [['She don\'t like war.','She doesn\'t like war.'],['I have 15 years.','I am 15 years old.'],['He go to school every day.','He goes to school every day.'],
+  ['We was winning!','We were winning!'],['I didn\'t went there.','I didn\'t go there.'],['Did you saw the enemy?','Did you see the enemy?'],['They is very strong.','They are very strong.'],
+  ['I am agree with you.','I agree with you.'],['She is more taller than me.','She is taller than me.'],['I live here since 2020.','I have lived here since 2020.'],
+  ['He can to fight.','He can fight.'],['There is many soldiers.','There are many soldiers.'],['I like play games.','I like playing games.'],['Where you are going?','Where are you going?']];
+const CH_PP = [['go','gone'],['see','seen'],['take','taken'],['write','written'],['eat','eaten'],['fly','flown'],['break','broken'],['choose','chosen'],['speak','spoken'],
+  ['steal','stolen'],['forget','forgotten'],['ride','ridden'],['hide','hidden'],['drink','drunk'],['swim','swum'],['begin','begun'],['give','given'],['know','known'],['throw','thrown'],['wear','worn']];
+const CH_PREP = [['I was born ___ 2012.','in',['on','at']],['The class starts ___ 3 pm.','at',['in','on']],['We play ___ Saturdays.','on',['in','at']],['She is good ___ math.','at',['in','on']],
+  ['I\'m afraid ___ spiders.','of',['from','with']],['It depends ___ you.','on',['of','from']],['He is married ___ Anna.','to',['with','of']],['I\'m interested ___ history.','in',['on','at']],
+  ['We arrived ___ London.','in',['to','at']],['Listen ___ me!','to',['at','for']],['I\'m tired ___ waiting.','of',['from','with']],['She\'s different ___ her sister.','from',['of','with']]];
+const CH_HARD = [['"If I ___ rich, I would buy an army."',['were','am','will be']],['"I ___ here since Monday."',['have been','am','was being']],
+  ['"By 2030, we ___ the whole map."',['will have conquered','conquer','are conquering']],['"She asked me where ___."',['I lived','did I live','do I live']],
+  ['"You ___ attacked! It was a trap."',['shouldn\'t have','shouldn\'t','mustn\'t have to']],['"The castle ___ by the enemy last night."',['was destroyed','destroyed','has destroy']],
+  ['"I wish I ___ fly."',['could','can','will']],['"He made me ___ the dishes."',['wash','to wash','washing']],['"Not only ___ we win, we won fast."',['did','we','do']],
+  ['"I\'m used to ___ early."',['waking up','wake up','woke up']],['"Hardly ___ the war started when they gave up."',['had','has','did']],['"Unless you ___, you will lose."',['attack','don\'t attack','will attack']]];
+
+const TIER_KINDS = [
+  ['pt','opp','syn','past','past','gram','gram','odd','hist','rid','spell','scr','prep','pp'],
+  ['past','gram','spell','scr','prep','prep','pp','pp','phr','phr','idi','fix','fix','hard','rid'],
+  ['phr','phr','idi','idi','fix','fix','fix','hard','hard','hard','pp','prep','evq','evq']];
+function chTier(){ const n=S.chCount||0; return n<6?0 : n<14?1 : 2; }
 const CH_KINDS = ['pic','pic','pt','opp','syn','past','past','gram','gram','gram','odd','cap','hist','rid','spell','math','scr','listen'];
 function makeChallenge(){
-  const kinds=[...CH_KINDS]; if(MODE==='host') kinds.push('type','type','type');
+  S.chCount=(S.chCount||0)+1; const TIER=chTier(); const kinds=[...TIER_KINDS[TIER]]; if(MODE==='host'&&TIER<2) kinds.push('type');
   if(!S.chUsed) S.chUsed=[]; if(S.chUsed.length>500) S.chUsed=[];
   const pick=a=>a[rnd(a.length)], three=(ans,pool)=>shuffle([ans,...shuffle([...new Set(pool.filter(x=>x!==ans))]).slice(0,2)]);
   let ch=null;
@@ -623,6 +651,13 @@ function makeChallenge(){
     const k=kinds[rnd(kinds.length)]; let c;
     if(k==='pic'){ const [e,w]=pick(CH_PIC); c={ck:'🖼️ WHAT IS IT?',show:e,q:'',opts:three(w,CH_PIC.map(x=>x[1])),ans:w}; }
     else if(k==='pt'){ const [p,w]=pick(CH_PT); c={ck:'🇧🇷 → 🇺🇸 TRANSLATE',q:`"${p}" in English is...`,opts:three(w,CH_PT.map(x=>x[1])),ans:w}; }
+    else if(k==='phr'){ const [a,b]=pick(CH_PHR); c={ck:'🧠 PHRASAL VERB',q:`<b>${a.toUpperCase()}</b> means...`,opts:three(b,CH_PHR.map(x=>x[1])),ans:b}; }
+    else if(k==='idi'){ const [a,b]=pick(CH_IDI); c={ck:'💬 IDIOM',q:`"${a}" means...`,opts:three(b,CH_IDI.map(x=>x[1])),ans:b,left:14}; }
+    else if(k==='fix'){ const [w,r]=pick(CH_FIX); const bad=pick(CH_FIX.filter(x=>x[0]!==w)); c={ck:'🔧 FIX THE MISTAKE',q:`❌ "${w}"<br>Which one is CORRECT?`,opts:shuffle([r,w,bad[0]]),ans:r,left:14}; }
+    else if(k==='pp'){ const [v,p]=pick(CH_PP); const fake=[pick(CH_PAST.filter(x=>x[0]===v))?.[1]||v+'ed', v+(v.endsWith('e')?'d':'ed')]; const o=[...new Set([p,...fake])]; while(o.length<3) o.push(pick(CH_PP)[1]); c={ck:'📚 HAVE + ___ (PARTICIPLE)',q:`"I have never <b>${v.toUpperCase()}</b>..." → I have never...`,opts:shuffle(o.slice(0,3)),ans:p}; }
+    else if(k==='prep'){ const [q,a,f]=pick(CH_PREP); c={ck:'📍 PREPOSITION',q:`"${q}"`,opts:shuffle([a,...f]),ans:a}; }
+    else if(k==='hard'){ const g=pick(CH_HARD); c={ck:'🔥 HARD GRAMMAR',q:g[0],opts:shuffle([...g[1]]),ans:g[1][0],left:14}; }
+    else if(k==='evq'){ const e=pick(EVENTS.filter(x=>x.t==='q')); c={ck:'💀 BOSS QUESTION',q:e.q,opts:shuffle([...e.o]),ans:e.o[e.a],left:15}; }
     else if(k==='opp'){ const [a,b]=shuffle([...pick(CH_OPP)]); c={ck:'🔄 THE OPPOSITE',q:`The opposite of <b>${a.toUpperCase()}</b> is...`,opts:three(b,CH_OPP.flat().filter(x=>x!==a)),ans:b}; }
     else if(k==='syn'){ const [a,b]=shuffle([...pick(CH_SYN)]); c={ck:'🟰 SAME MEANING',q:`<b>${a.toUpperCase()}</b> means the same as...`,opts:three(b,CH_SYN.flat().filter(x=>x!==a)),ans:b}; }
     else if(k==='past'){ const [v,p]=pick(CH_PAST); const fake=[v+(v.endsWith('e')?'d':'ed'), pick(CH_PAST.filter(x=>x[1]!==p))[1]]; c={ck:'⏪ PAST TENSE',q:`Yesterday I... <b>${v.toUpperCase()}</b>`,opts:shuffle([p,...fake]),ans:p}; }
@@ -645,8 +680,8 @@ function makeChallenge(){
     S.chUsed.push(key); ch=c; break;
   }
   if(!ch){ const w=pick(CH_TYPE); ch={k:'scr',ck:'🔀 UNSCRAMBLE',q:shuffle(w.split('')).join('').toUpperCase(),opts:[w,...misspell(w)].slice(0,3),ans:w}; }
-  ch.left=ch.left||(ch.k==='type'?12:10); ch.max=ch.left;
-  ch.x = Math.random()<.15 ? 2 : 1;                       // 🃏 DOUBLE OR NOTHING
+  ch.left=ch.left||(ch.k==='type'?12:10); { const T=chTier(); if(T===2) ch.left=Math.max(8,ch.left-2); ch.tier=T; ch.ck=(['🟢 LV1 · ','🟠 LV2 · ','🔴 LV3 · '][T])+ch.ck; } ch.max=ch.left;
+  ch.x = Math.random()<(ch.tier===2?.25:.15) ? 2 : 1;                       // 🃏 DOUBLE OR NOTHING
   ch.duel = MODE==='host' && Math.random()<.45;           // ⚔️ 1v1: first right answer wins
   ch.lockA=false; ch.lockD=false;
   return ch;
@@ -706,7 +741,7 @@ function hexPts(cx,cy,s){const p=[];for(let k=0;k<6;k++){const a=Math.PI/180*(60
 /* =========================================================
    STATE + NETWORK CORE
    ========================================================= */
-const SAVE_KEY='miniwar-v8';
+const SAVE_KEY='miniwar-v9';
 let S=null, muted=false;
 let MODE='local', ME=null, ROOM='', peer=null, conns=[], hostConn=null, LOBBY=null, JOINMSG='Connecting...';
 let FX=[];
@@ -1704,14 +1739,14 @@ const sfx={
   place:()=>{tone(520,.08,'triangle',.1); tone(780,.1,'triangle',.07,.05);},
   dice:()=>{for(let k=0;k<7;k++) noise(.04,.3,k*.1+Math.random()*.03,2500+Math.random()*2000,3);},
   tick:()=>tone(1250,.05,'square',.04),
-  hit:(good)=>{noise(.35,.5,0,180,.8); tone(good?140:90,.35,'sawtooth',.08,0,50);},
+  hit:(good)=>{noise(.35,.5,0,180,.8); tone(good?140:90,.35,'square',.08,0,50);},
   boom:()=>{noise(.6,.6,0,120,.6); tone(80,.5,'sine',.25,0,35);},
-  conquer:()=>{[392,523,659,784].forEach((f,k)=>tone(f,.35,'sawtooth',.06,k*.11)); tone(1046,.6,'triangle',.08,.44);},
+  conquer:()=>{[392,523,659,784].forEach((f,k)=>tone(f,.35,'square',.06,k*.11)); tone(1046,.6,'triangle',.08,.44);},
   level:()=>{[523,659,784,1046,1318].forEach((f,k)=>tone(f,.18,'triangle',.08,k*.07));},
   card:()=>{noise(.25,.25,0,3500,.7); tone(900,.15,'sine',.05,.08,1400);},
-  event:()=>{tone(330,.5,'sawtooth',.05); tone(440,.5,'sawtooth',.05,.15); tone(660,.7,'triangle',.07,.3);},
-  turn:()=>{tone(196,.45,'sawtooth',.05,0,220); tone(294,.6,'sawtooth',.05,.18);},
-  horn:()=>{tone(147,.6,'sawtooth',.07,0,165); tone(220,.7,'sawtooth',.05,.1);},
+  event:()=>{tone(330,.5,'square',.05); tone(440,.5,'square',.05,.15); tone(660,.7,'triangle',.07,.3);},
+  turn:()=>{tone(196,.45,'square',.05,0,220); tone(294,.6,'square',.05,.18);},
+  horn:()=>{tone(147,.6,'square',.07,0,165); tone(220,.7,'square',.05,.1);},
   march:()=>{[0,.12,.24].forEach(w=>noise(.08,.4,w,300,1));},
   drums:()=>{[0,.15,.3,.38,.46].forEach(w=>{noise(.12,.5,w,110,.7); tone(70,.15,'sine',.2,w,45);});},
   shield:()=>{tone(880,.3,'sine',.08,0,1320); tone(1320,.4,'sine',.05,.1);},
@@ -1754,7 +1789,7 @@ setInterval(()=>{
 /* =========================================================
    ONLINE (PeerJS — free, no server of ours)
    ========================================================= */
-const PFX='miniwar8-room-';
+const PFX='miniwar9-room-';
 // STUN/TURN grátis (o TURN padrão do PeerJS morreu = "não conectava de primeira")
 const PEER_OPT={debug:0,config:{iceServers:[
   {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
@@ -2008,7 +2043,7 @@ else showTitle();
 
 <div id="tut">
  <div class="tbox">
-  <div class="ttl">⚔️ HOW TO PLAY MINI WAR 3</div>
+  <div class="ttl">⚔️ HOW TO PLAY MINI WAR: OVERDRIVE</div>
   <div class="tsub">Each turn = 3 steps · ⏱️ 1 minute!</div>
   <div class="tsteps">
    <div class="ts"><b>1</b><span>🪖</span><h5>REINFORCE</h5><p>Click YOUR lands to place new troops</p></div>
@@ -2045,6 +2080,21 @@ else showTitle();
 #tut .trule{margin:16px 0 12px;font-weight:900;font-size:22px;background:#132238;color:#fff;border-radius:14px;padding:10px}
 #tut .trule b{color:#ffd75a}
 @media (max-width:900px){#tut .tgrid{grid-template-columns:1fr 1fr}#tut .tsteps{flex-direction:column}#tut .ta{display:none}}
+
+/* ===== MINI WAR: OVERDRIVE (v9) — pop, clean, moderno ===== */
+:root{--ink:#14121f;--ink2:#4b4766;--parch:#ffffff;--parch2:#f1edff;--gold:#ffcc00;--gold2:#fff1a6;--wood:#2b1b5e;--wood2:#6b3cff}
+body,button,input{font-family:'Nunito','Poppins',system-ui,sans-serif}
+body{background:radial-gradient(circle at 15% 15%,#ff4fa3 0%,transparent 35%),radial-gradient(circle at 85% 20%,#3dd6ff 0%,transparent 35%),radial-gradient(circle at 50% 100%,#ffcc00 0%,transparent 40%),linear-gradient(135deg,#2a0f6b,#5b1fb8 50%,#1a0b4a)!important;background-color:#2a0f6b!important}
+.logo{background:linear-gradient(90deg,#fff 0%,#ffe14d 40%,#ff4fa3 70%,#3dd6ff 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;letter-spacing:2px;filter:drop-shadow(0 6px 0 #14121f)}
+.logo .two{font-size:.42em!important;letter-spacing:4px!important}
+.ecard{background:rgba(255,255,255,.96)!important}
+.mini-logo{background:linear-gradient(90deg,#ffe14d,#ff4fa3);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:900}
+.ecard{border-radius:22px!important;border:3px solid #14121f!important;box-shadow:0 8px 0 #14121f!important;background:#fff!important}
+.ecard:hover{transform:translateY(-6px) rotate(-1deg)!important}
+.pchip{border-radius:999px!important;box-shadow:0 5px 0 #14121f!important}
+.pchip.on{background:linear-gradient(135deg,#ffe14d,#ff9a3d)!important;box-shadow:0 5px 0 #14121f,0 0 26px rgba(255,79,163,.8)!important}
+button{border-radius:14px}
+.sea{stroke:rgba(61,214,255,.75)!important;stroke-dasharray:6 7}
 </style>
 <script>
 (function(){var t=document.getElementById('tut');
