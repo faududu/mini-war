@@ -524,6 +524,8 @@ const CARDS = {
   spy:      {name:'HACKER',      icon:'💻', txt:'BLOCK the next power card of an enemy.',                say:'"My HACKER is blocking you, ___!"'}
 };
 const CARD_KEYS = Object.keys(CARDS);
+const CARD_RAR = {fortify:'C',trade:'C',march:'C',ambush:'C',rebellion:'R',catapult:'R',elephant:'R',school:'R',horn:'L',spy:'L'};
+CARD_KEYS.forEach(k=>{ if(CARD_RAR[k]==='R') CARDS[k].name='⭐ '+CARDS[k].name; if(CARD_RAR[k]==='L') CARDS[k].name='🌟 '+CARDS[k].name; });
 const SYMS=['■','▲','●'], SYMC=['#2563c9','#c62f2f','#2c8f3c'];
 const tradeVal = n => [4,6,8,10,12,15][n] ?? (15+5*(n-5));
 
@@ -640,17 +642,63 @@ const TIER_KINDS = [
   ['pt','opp','syn','past','past','gram','gram','odd','hist','rid','spell','scr','prep','pp'],
   ['past','gram','spell','scr','prep','prep','pp','pp','phr','phr','idi','fix','fix','hard','rid'],
   ['phr','phr','idi','idi','fix','fix','fix','hard','hard','hard','pp','prep','evq','evq']];
+
+CH_PHR.push(['carry on','continue'],['get along with','have a good relationship'],['give in','stop resisting'],['go off','explode / ring'],['hang out','spend time relaxing'],
+ ['keep up with','stay at the same level'],['let down','disappoint'],['make up','invent a story'],['pass out','faint'],['pick up','collect / learn'],['point out','show / mention'],
+ ['run into','meet by chance'],['sort out','fix a problem'],['stand out','be very noticeable'],['take off','leave the ground'],['throw away','put in the trash'],
+ ['work out','exercise / find a solution'],['wipe out','destroy completely'],['blow up','explode'],['fall apart','break into pieces'],['go on','continue / happen'],['look after','take care of']);
+CH_IDI.push(['Bite the bullet.','Do something hard you must do.'],['Cut corners.','Do it badly to save time.'],['Get cold feet.','Become nervous and give up.'],
+ ['Go the extra mile.','Make a big extra effort.'],['In hot water.','In trouble.'],['Kill two birds with one stone.','Solve two problems at once.'],['Miss the boat.','Lose an opportunity.'],
+ ['No pain, no gain.','You must work hard to win.'],['On thin ice.','In a risky situation.'],['Pull someone\'s leg.','Joke with someone.'],['Sit on the fence.','Not choose a side.'],
+ ['Speak of the devil!','The person we talked about arrived!'],['The last straw.','The final problem that makes you explode.'],['Throw in the towel.','Give up.'],
+ ['Up in the air.','Not decided yet.'],['Get the ball rolling.','Start something.'],['Beat around the bush.','Avoid saying it directly.'],['Better late than never.','Late is better than not at all.']);
+CH_FIX.push(['He has much friends.','He has many friends.'],['I am boring in this class.','I am bored in this class.'],['She said me the truth.','She told me the truth.'],
+ ['Me and him went to war.','He and I went to war.'],['I go to home now.','I\'m going home now.'],['Everybody are ready.','Everybody is ready.'],['I have less soldiers than you.','I have fewer soldiers than you.'],
+ ['He explained me the plan.','He explained the plan to me.'],['If I will win, I will celebrate.','If I win, I will celebrate.'],['I can\'t to wait!','I can\'t wait!'],
+ ['She is the more strong player.','She is the strongest player.'],['Do you can help me?','Can you help me?'],['I didn\'t saw nothing.','I didn\'t see anything.'],
+ ['The informations are wrong.','The information is wrong.'],['He make his homework.','He does his homework.'],['I am here for two hours.','I have been here for two hours.'],
+ ['What means "ally"?','What does "ally" mean?'],['They doesn\'t know.','They don\'t know.'],['My brother have 12 years.','My brother is 12 years old.'],['I want that you win.','I want you to win.']);
+CH_PP.push(['do','done'],['be','been'],['come','come'],['run','run'],['fall','fallen'],['grow','grown'],['shake','shaken'],['bite','bitten'],['drive','driven'],['freeze','frozen'],
+ ['rise','risen'],['wake','woken'],['sing','sung'],['ring','rung'],['tear','torn']);
+CH_PREP.push(['I\'m proud ___ you.','of',['for','with']],['He\'s responsible ___ the army.','for',['of','with']],['We agreed ___ the plan.','on',['in','at']],
+ ['She\'s angry ___ me.','with',['to','of']],['I\'ll see you ___ the weekend.','at',['in','on']],['He apologized ___ being late.','for',['of','to']],
+ ['They succeeded ___ winning.','in',['on','at']],['I\'m bad ___ drawing.','at',['in','on']],['It\'s ___ the top of the map.','at',['in','on']],
+ ['Congratulations ___ your victory!','on',['for','to']],['We traveled ___ train.','by',['in','with']],['He\'s famous ___ his speed.','for',['of','by']],
+ ['She\'s worried ___ the test.','about',['of','with']],['The war ended ___ 1945.','in',['on','at']],['Look ___ that dragon!','at',['to','on']],['I\'m keen ___ strategy games.','on',['in','of']]);
+CH_HARD.push(['"If I had known, I ___ you."',['would have told','would tell','had told']],['"She ___ when the phone rang."',['was sleeping','slept','has slept']],
+ ['"The map ___ before the game starts."',['must be checked','must check','must checked']],['"I\'d rather you ___ now."',['left','leave','to leave']],
+ ['"It\'s time we ___ home."',['went','go','going']],['"He denied ___ the gold."',['stealing','to steal','steal']],['"No sooner had he arrived ___ the battle began."',['than','when','then']],
+ ['"You\'d better ___ quiet."',['stay','to stay','staying']],['"The soldier, ___ horse was black, won."',['whose','who','which']],['"I look forward to ___ you."',['seeing','see','saw']],
+ ['"She has been playing ___ two hours."',['for','since','during']],['"Had I known, I ___ come."',['would have','will have','would']],['"Neither of them ___ ready."',['is','are','be']],
+ ['"I\'m not used to ___ losing."',['losing','lose','lost']],['"He suggested ___ a break."',['taking','to take','take']],['"The more you study, ___ you get."',['the better','better','the best']]);
+const CH_CONF = [['"Can you ___ me your pen?" (emprestar)','lend',['borrow','loan to']],['"I need to ___ a decision."','make',['do','take on']],['"Please ___ your homework."','do',['make','take']],
+ ['"He ___ me a funny story."','told',['said','spoke']],['"She ___ goodbye."','said',['told','talked']],['"I ___ my keys!" (perdi)','lost',['missed','loosed']],['"I ___ you!" (saudade)','miss',['lose','lack']],
+ ['"The movie was so ___!" (chato)','boring',['bored','bore']],['"I ___ English every day." (aprendo)','learn',['teach','study to']],['"Can I ___ your phone?" (pegar emprestado)','borrow',['lend','borrowing']],
+ ['"Don\'t ___ the bus!" (perder)','miss',['lose','loss']],['"Turn ___ the lights." (desligar)','off',['out','down']],['"He\'s very ___ (sensível)."','sensitive',['sensible','sensational']],
+ ['"I\'m ___ (realmente) tired."','actually',['currently','nowadays']],['"She ___ (assistiu) a movie."','watched',['assisted','looked']],['"___ (ainda) not ready."','Still',['Yet','Already']],
+ ['"The ___ (preço) is high."','price',['prize','praise']],['"I ___ (espero) you win!"','hope',['wait','expect to']],['"He ___ (pretende) to attack."','intends',['pretends','attends']],['"Please ___ (anote) this."','write down',['notice','note on']]];
+const CH_DEF = [['A person who fights in an army','soldier',['farmer','pilot']],['The place where a king lives','palace',['prison','harbor']],['To say you are sorry','apologize',['complain','promise']],
+ ['Not dangerous','safe',['brave','loud']],['To stop fighting and accept defeat','surrender',['conquer','betray']],['A group of ships at war','fleet',['herd','crowd']],
+ ['Very, very big','enormous',['narrow','shallow']],['To guess what will happen','predict',['remember','repeat']],['A secret plan to attack','ambush',['parade','treaty']],
+ ['The opposite of ancient','modern',['empty','gentle']],['Someone who tells secrets to the enemy','traitor',['hero','guard']],['To make something stronger','reinforce',['weaken','abandon']],
+ ['A written agreement between countries','treaty',['receipt','novel']],['Feeling afraid before something','nervous',['proud','jealous']],['To go back, away from danger','retreat',['advance','charge']],
+ ['The line between two countries','border',['bridge','street']],['A very old story with heroes and monsters','legend',['report','recipe']],['Wanting what another person has','jealous',['generous','honest']]];
+TIER_KINDS[0].push('conf','def','def');
+TIER_KINDS[1].push('conf','conf','def','def');
+TIER_KINDS[2].push('conf','def');
 function chTier(){ const n=S.chCount||0; return n<6?0 : n<14?1 : 2; }
 const CH_KINDS = ['pic','pic','pt','opp','syn','past','past','gram','gram','gram','odd','cap','hist','rid','spell','math','scr','listen'];
 function makeChallenge(){
   S.chCount=(S.chCount||0)+1; const TIER=chTier(); const kinds=[...TIER_KINDS[TIER]]; if(MODE==='host'&&TIER<2) kinds.push('type');
-  if(!S.chUsed) S.chUsed=[]; if(S.chUsed.length>500) S.chUsed=[];
+  if(!S.chUsed) S.chUsed=[]; if(S.chUsed.length>3000) S.chUsed=[];
   const pick=a=>a[rnd(a.length)], three=(ans,pool)=>shuffle([ans,...shuffle([...new Set(pool.filter(x=>x!==ans))]).slice(0,2)]);
   let ch=null;
-  for(let t=0;t<25;t++){
+  for(let t=0;t<80;t++){
     const k=kinds[rnd(kinds.length)]; let c;
     if(k==='pic'){ const [e,w]=pick(CH_PIC); c={ck:'🖼️ WHAT IS IT?',show:e,q:'',opts:three(w,CH_PIC.map(x=>x[1])),ans:w}; }
     else if(k==='pt'){ const [p,w]=pick(CH_PT); c={ck:'🇧🇷 → 🇺🇸 TRANSLATE',q:`"${p}" in English is...`,opts:three(w,CH_PT.map(x=>x[1])),ans:w}; }
+    else if(k==='conf'){ const [q,a,f]=pick(CH_CONF); c={ck:'🤯 CONFUSING WORDS',q:q,opts:shuffle([a,...f]),ans:a}; }
+    else if(k==='def'){ const [q,a,f]=pick(CH_DEF); c={ck:'📖 WHAT\'S THE WORD?',q:`"${q}"`,opts:shuffle([a,...f]),ans:a}; }
     else if(k==='phr'){ const [a,b]=pick(CH_PHR); c={ck:'🧠 PHRASAL VERB',q:`<b>${a.toUpperCase()}</b> means...`,opts:three(b,CH_PHR.map(x=>x[1])),ans:b}; }
     else if(k==='idi'){ const [a,b]=pick(CH_IDI); c={ck:'💬 IDIOM',q:`"${a}" means...`,opts:three(b,CH_IDI.map(x=>x[1])),ans:b,left:14}; }
     else if(k==='fix'){ const [w,r]=pick(CH_FIX); const bad=pick(CH_FIX.filter(x=>x[0]!==w)); c={ck:'🔧 FIX THE MISTAKE',q:`❌ "${w}"<br>Which one is CORRECT?`,opts:shuffle([r,w,bad[0]]),ans:r,left:14}; }
@@ -675,13 +723,13 @@ function makeChallenge(){
       c={ck:'🔀 UNSCRAMBLE',q:s.toUpperCase().split('').join(' '),opts:three(w,CH_TYPE.filter(x=>Math.abs(x.length-w.length)<=1)),ans:w}; }
     else if(k==='listen'){ if(!('speechSynthesis' in window)) continue; const [e,w]=pick(CH_PIC); c={ck:'👂 LISTEN!',q:'🔊 Listen and choose the picture!',say:w,opts:three(e,CH_PIC.map(x=>x[0])),ans:e,big:1}; }
     else { const w=pick(CH_TYPE); c={ck:'⌨️ TYPE IT FAST!',q:w.toUpperCase(),opts:null,ans:w,left:12}; k==='type'; c.k='type'; }
-    c.k=c.k||k; const key=c.k+':'+c.ans+':'+c.q;
+    c.k=c.k||k; const key=c.k+':'+c.ans+':'+(c.q||'')+(c.show||'')+(c.say||'');
     if(S.chUsed.includes(key)) continue;
     S.chUsed.push(key); ch=c; break;
   }
   if(!ch){ const w=pick(CH_TYPE); ch={k:'scr',ck:'🔀 UNSCRAMBLE',q:shuffle(w.split('')).join('').toUpperCase(),opts:[w,...misspell(w)].slice(0,3),ans:w}; }
   ch.left=ch.left||(ch.k==='type'?12:10); { const T=chTier(); if(T===2) ch.left=Math.max(8,ch.left-2); ch.tier=T; ch.ck=(['🟢 LV1 · ','🟠 LV2 · ','🔴 LV3 · '][T])+ch.ck; } ch.max=ch.left;
-  ch.x = Math.random()<(ch.tier===2?.25:.15) ? 2 : 1;                       // 🃏 DOUBLE OR NOTHING
+  { const r=Math.random(); ch.x = (ch.tier>=1 && r<.06) ? 3 : r<(ch.tier===2?.25:.15) ? 2 : 1; }                       // 🃏 DOUBLE OR NOTHING
   ch.duel = MODE==='host' && Math.random()<.45;           // ⚔️ 1v1: first right answer wins
   ch.lockA=false; ch.lockD=false;
   return ch;
@@ -1154,7 +1202,7 @@ function usePower(){
 function drawCard(p){
   const pl=S.players[p];
   if(pl.cards.length>=5) return false;
-  if(!S.deck||!S.deck.length) S.deck=shuffle(CARD_KEYS.flatMap(k=>[k,k]));
+  if(!S.deck||!S.deck.length) S.deck=shuffle(CARD_KEYS.flatMap(k=>Array(CARD_RAR[k]==='L'?1:CARD_RAR[k]==='R'?2:4).fill(k)));
   pl.cards.push({k:S.deck.pop(), s:rnd(3), t:S.turnNo});
   fx('sfx','card'); fx('toast',`🃏 ${esc(pl.name)} got a new card!`);
   return true;
@@ -1478,7 +1526,7 @@ function challengeHTML(ch,me){
   const rule = ch.duel
     ? `⚔️ <b>1v1 DUEL:</b> ${an} vs ${dn} · the FIRST right answer wins +${ch.x} 🎲 · wrong = you're out!${ch.lockA?` <span style="color:#b3200f">(${an} is out)</span>`:''}${ch.lockD?` <span style="color:#b3200f">(${dn} is out)</span>`:''}`
     : `${an} answers! ✅ = +${ch.x} on your best 🎲 · ❌ or too slow = +${ch.x} for the DEFENSE`;
-  return `<div class="chal ${ch.duel?'duel':''} ${ch.x>1?'dbl':''}"><div class="ck">${ch.duel?'⚔️ 1v1 DUEL':'⚡ ENGLISH STRIKE'}${ch.x>1?' · 🃏 DOUBLE OR NOTHING':''} · ${ch.ck}</div>${ch.show?`<div class="cpic">${ch.show}</div>`:''}${ch.q?`<div class="cq">${ch.q}</div>`:''}
+  return `<div class="chal ${ch.duel?'duel':''} ${ch.x>1?'dbl':''} ${ch.x===3?'leg':''} t${ch.tier||0}"><div class="ck">${ch.duel?'⚔️ 1v1 DUEL':'⚡ ENGLISH STRIKE'}${ch.x===3?' · 🌟 LEGENDARY x3':ch.x>1?' · 🃏 DOUBLE OR NOTHING':''} · ${ch.ck}</div>${ch.show?`<div class="cpic">${ch.show}</div>`:''}${ch.q?`<div class="cq">${ch.q}</div>`:''}
     ${ch.say?`<button class="btn" id="chSay" style="font-size:16px;padding:6px 14px;margin-bottom:6px">🔊 again</button>`:''}
     <div class="chbar"><i id="chBar" style="width:${ch.left/ch.max*100}%"></i></div>${body}
     <div style="font-size:14px;font-weight:800;margin-top:6px;color:var(--ink2)">${rule}</div></div>`;
@@ -2095,6 +2143,16 @@ body{background:radial-gradient(circle at 15% 15%,#ff4fa3 0%,transparent 35%),ra
 .pchip.on{background:linear-gradient(135deg,#ffe14d,#ff9a3d)!important;box-shadow:0 5px 0 #14121f,0 0 26px rgba(255,79,163,.8)!important}
 button{border-radius:14px}
 .sea{stroke:rgba(61,214,255,.75)!important;stroke-dasharray:6 7}
+
+/* v9b: desafio por nível + lendário */
+.chal.t0{background:linear-gradient(180deg,#eafff1,#b8f5cf)!important}
+.chal.t1{background:linear-gradient(180deg,#fff3e0,#ffcf8a)!important}
+.chal.t2{background:linear-gradient(180deg,#ffe3ea,#ff9fb4)!important;animation:lv3pulse 1.4s infinite}
+@keyframes lv3pulse{0%,100%{box-shadow:0 5px 0 #14121f,0 0 0 rgba(255,59,92,0)}50%{box-shadow:0 5px 0 #14121f,0 0 34px rgba(255,59,92,.75)}}
+.chal.leg{background:linear-gradient(120deg,#fff7b0,#ffd23f,#ff9ae0,#8fe8ff,#fff7b0)!important;background-size:300% 300%!important;animation:legshine 2s linear infinite!important;border-color:#ffb800!important}
+@keyframes legshine{0%{background-position:0% 50%}100%{background-position:100% 50%}}
+.chal .ck{color:#2b1b5e!important}
+.opt{transition:transform .12s}.opt:hover{transform:translateY(-3px) scale(1.03)}
 </style>
 <script>
 (function(){var t=document.getElementById('tut');
