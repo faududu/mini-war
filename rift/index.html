@@ -279,6 +279,8 @@ input{font:inherit}
 .paused::after{content:'PAUSED';position:fixed;inset:0;display:grid;place-items:center;font:90px var(--disp);color:#fff;background:rgba(29,35,64,.55);z-index:60;text-shadow:0 6px 0 var(--ink)}
 @media (max-width:1300px){#game{grid-template-columns:210px 1fr 0}#intel{display:none}#dock{grid-template-columns:250px 1fr 300px}}
 
+@keyframes drain{from{width:100%}to{width:0}}
+
 </style>
 </head>
 <body>
@@ -1316,7 +1318,7 @@ function renderClash(){
     const side=mySide(B);
     if(side&&!B.res[side]){ if(!MGL||MGL.bid!==B.id) mountMG(cB,B.mg,res=>act('mg',{side,...res}),B.id); return; }
     const who=B.duel?`${esc(S.players[S.cur].name)} and ${esc(S.players[B.def].name)}`:esc(S.players[S.cur].name);
-    if(!(MGL&&MGL.bid===B.id)) cB.innerHTML=`<div class="mg"><div class="mgT">${ic(MG_INFO[B.mg.type].ic)} ${MG_INFO[B.mg.type].n}${B.duel?' · ⚔ DUEL':''}</div><div class="mgWait">${side?'Waiting for your rival…':`${who} ${B.duel?'are':'is'} playing…`}</div></div>`;
+    if(!(MGL&&MGL.bid===B.id)) cB.innerHTML=spectHTML(B,side?'Waiting for your rival…':`${who} ${B.duel?'are':'is'} playing…`);
     return;
   }
   MGL=null;
@@ -1338,6 +1340,15 @@ function renderClash(){
   cB.innerHTML=h;
 }
 let LASTROLL=-1;
+// quem está assistindo vê o desafio ao vivo (sem poder clicar)
+function spectHTML(B,msg){ const mg=B.mg, I=MG_INFO[mg.type], dis=o=>`<button class="opt" disabled>${esc(o)}</button>`;
+  const done=['A','D'].filter(s=>B.res[s]).map(s=>`<span class="flag">${ic('check')} ${esc(S.players[s==='A'?S.cur:B.def].name)} answered</span>`).join('');
+  let body='';
+  if(mg.type==='quiz') body=`<div class="lbl" style="text-align:center">${mg.ck}</div><div class="mgQ">${mg.q}</div><div class="opts">${mg.opts.map(dis).join('')}</div>`;
+  else if(mg.type==='draw') body=`<div class="mgQ">Find: <b style="font-size:36px;color:var(--pri)">${mg.word.toUpperCase()}</b></div><div class="tiles">${mg.tiles.map(e=>`<button class="tile" disabled>${e}</button>`).join('')}</div>`;
+  else if(mg.type==='forge') body=`<div class="lbl" style="text-align:center">BUILD THE WORD · <span style="text-transform:none">(${esc(mg.hint)})</span></div><div class="forge">${mg.letters.map(l=>`<button class="ltr" disabled style="opacity:1">${l}</button>`).join('')}</div>`;
+  else body=mg.items.map((it,k)=>`<div class="mgQ" style="font-size:18px;margin:6px 0">${k+1}. ${it.q} <span style="color:var(--ink2)">→ ${it.opts.map(esc).join(' / ')}</span></div>`).join('');
+  return `<div class="mg"><div class="mgT">${ic(I.ic)} ${I.n}${B.duel?' · ⚔ DUEL':''}<span class="tier t${mg.tier||0}">LV${(mg.tier||0)+1}</span></div><div class="tbarB"><i style="animation:drain ${mg.dur}s linear forwards"></i></div>${body}<div class="flags" style="margin-top:12px"><span class="flag">${ic('eye')} ${msg}</span>${done}</div></div>`; }
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const pips=v=>[...Array(9).keys()].map(k=>`<i class="${PIPS[v].includes(k)?'on':''}"></i>`).join('');
 function renderMove(){ const u=S.ui, me=canAct(), sig='M'+u.a+u.b+u.v; if(OVSIG===sig) return; OVSIG=sig;
