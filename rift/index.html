@@ -1302,6 +1302,7 @@ function allowed(type,d,seat){
     if(type==='enl') return !!S.ui&&S.ui.k==='enl'&&S.ui.dev==='host';
     return false;
   }
+  if(type==='pause') return true;
   if(TURN_ACTS.has(type)) return seat===S.cur;
   if(type==='mg') return !!S.B && (d.side==='A'?S.B.devA:S.B.devD)==='c'+seat;
   if(type==='ev') return !!S.ui&&S.ui.k==='event'&&seat===S.ui.target;
@@ -1322,22 +1323,22 @@ function load(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(s&&
 
 /* ================= MAP ================= */
 const NS='http://www.w3.org/2000/svg';
-function buildMap(svg,live){ svg.setAttribute('viewBox', live&&S&&S.big?'-330 0 2060 860':'0 0 1400 860'); const act=r=>live?actR(r):!REALMS[r].ext;
+function buildMap(svg,live){ svg.setAttribute('viewBox', live&&S&&S.big?'-330 0 2060 860':'0 0 1400 860'); const actRl=r=>live?actR(r):!REALMS[r].ext;
   const pts=p=>p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
   const scaled=(R,k)=>R.isl.map(([x,y])=>[R.cx+(x-R.cx)*k,R.cy+(y-R.cy)*k]);
   let h=`<rect x="-700" y="-300" width="2800" height="1460" fill="url(#pSea)"/>`;
-  REALMS.forEach((R,ri)=>{ if(!act(ri)) return; h+=`<polygon points="${pts(scaled(R,1.09).map(([x,y])=>[x,y+12]))}" fill="#7c4dff" opacity=".35" filter="url(#neb)"/>`; });
+  REALMS.forEach((R,ri)=>{ if(!actRl(ri)) return; h+=`<polygon points="${pts(scaled(R,1.09).map(([x,y])=>[x,y+12]))}" fill="#7c4dff" opacity=".35" filter="url(#neb)"/>`; });
   (live&&S&&S.xb?BRIDGES.concat(XBR,S.big?EXB:[]):BRIDGES).forEach(([a,b])=>{ const A=TERR[a],B=TERR[b]; h+=`<line x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#00e5ff" stroke-opacity=".25" stroke-width="16" stroke-linecap="round"/><line class="warp" x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#7df9ff" stroke-width="4" stroke-dasharray="10 8"/>`; });
-  REALMS.forEach((R,ri)=>{ if(!act(ri)) return; h+=`<polygon points="${pts(scaled(R,1.07))}" fill="#1b2152" stroke="#9fb4ff" stroke-width="3"/>`; });
+  REALMS.forEach((R,ri)=>{ if(!actRl(ri)) return; h+=`<polygon points="${pts(scaled(R,1.07))}" fill="#1b2152" stroke="#9fb4ff" stroke-width="3"/>`; });
   // portal links
   const P4=TERR.map((t,i)=>t.portal?i:-1).filter(i=>i>=0);
   h+=`<g id="plinks">`; P4.forEach(a=>P4.forEach(b=>{ if(a<b){ const A=TERR[a],B=TERR[b],mx=(A.cx+B.cx)/2,my=(A.cy+B.cy)/2-60; h+=`<path class="plink" data-a="${a}" data-b="${b}" d="M${A.cx} ${A.cy}Q${mx} ${my} ${B.cx} ${B.cy}"/>`; } })); h+=`</g>`;
   TERR.forEach((t,i)=>{ const R=REALMS[t.r];
-    h+=`<g class="cell" data-i="${i}" ${act(t.r)?'':'style="display:none"'}><path class="f" d="M${pts(t.poly)}Z" fill="#ccc"/><path class="ice" d="M${pts(t.poly)}Z" fill="url(#pIce)" style="display:none;pointer-events:none"/>`+
+    h+=`<g class="cell" data-i="${i}" ${actRl(t.r)?'':'style="display:none"'}><path class="f" d="M${pts(t.poly)}Z" fill="#ccc"/><path class="ice" d="M${pts(t.poly)}Z" fill="url(#pIce)" style="display:none;pointer-events:none"/>`+
        `<use href="#r-${R.g}" x="${t.cx-46}" y="${t.cy-30}" width="26" height="26" class="gl" style="pointer-events:none"/>`+
        `<text class="nm" x="${t.cx}" y="${t.cy-24}">${t.n}</text><g class="mk" transform="translate(${t.cx+22},${t.cy-12})"></g>`+
        `<g class="bd" style="transform-origin:${t.cx}px ${t.cy+8}px"><circle cx="${t.cx}" cy="${t.cy+8}" r="18"/><text x="${t.cx}" y="${t.cy+15.5}">0</text></g></g>`; });
-  REALMS.forEach((R,ri)=>{ if(!act(ri)) return; const y=ri===0?R.cy+R.ry+26:R.cy-R.ry-14; h+=`<text class="realmLbl" x="${R.cx}" y="${y}" text-anchor="middle">${R.n.toUpperCase()} <tspan class="realmB" style="fill:#fff">+${R.b}</tspan></text>`; });
+  REALMS.forEach((R,ri)=>{ if(!actRl(ri)) return; const y=ri===0?R.cy+R.ry+26:R.cy-R.ry-14; h+=`<text class="realmLbl" x="${R.cx}" y="${y}" text-anchor="middle">${R.n.toUpperCase()} <tspan class="realmB" style="fill:#fff">+${R.b}</tspan></text>`; });
   h+=`<g id="wxG" style="pointer-events:none"></g><g id="arrowG"></g>`;
   svg.innerHTML=h;
   if(live){
