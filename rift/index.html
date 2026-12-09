@@ -288,6 +288,27 @@ input{font:inherit}
 .avGrid .av{font-size:30px;padding:6px 0;border-radius:12px;border:3px solid transparent;background:rgba(29,35,64,.06);cursor:pointer}
 .avGrid .av.on{border-color:var(--pri);background:#fff;transform:scale(1.08)}
 
+/* v11: leaderboard + auras */
+.lbT{width:100%;border-collapse:collapse;font-size:18px;margin:8px 0}
+.lbT th{font:13px var(--disp);color:var(--ink2);text-align:left;padding:4px 8px}
+.lbT td{padding:7px 8px;border-top:2px solid rgba(29,35,64,.07)}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.shopIt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;border:3px solid transparent;background:rgba(29,35,64,.06);font:15px var(--disp);cursor:pointer;text-align:left}
+.shopIt small{margin-left:auto;color:var(--ink2)} .shopIt.on{border-color:var(--pri);background:#fff} .shopIt:disabled{opacity:.45;cursor:not-allowed}
+.auraDemo{font-size:22px;border-radius:50%;width:34px;height:34px;display:grid;place-items:center}
+.aura-glow .badge,.auraDemo.aura-glow,.banner.aura-glow>div{box-shadow:0 0 14px 5px #ffd54a}
+.aura-ice .badge,.auraDemo.aura-ice,.banner.aura-ice>div{box-shadow:0 0 14px 5px #8fe3ff}
+.aura-fire .badge,.auraDemo.aura-fire,.banner.aura-fire>div{animation:auraF 1s ease-in-out infinite alternate}
+.aura-rainbow .badge,.auraDemo.aura-rainbow,.banner.aura-rainbow>div{animation:auraR 2s linear infinite}
+@keyframes auraF{from{box-shadow:0 0 10px 4px #ff7a1a}to{box-shadow:0 0 22px 9px #ff3d00}}
+@keyframes auraR{0%{box-shadow:0 0 16px 6px #ff4f9a}25%{box-shadow:0 0 16px 6px #f2b400}50%{box-shadow:0 0 16px 6px #1fa463}75%{box-shadow:0 0 16px 6px #29a9ff}100%{box-shadow:0 0 16px 6px #ff4f9a}}
+
+/* v11: clima */
+.wxHalo{fill:none;stroke-width:7;stroke-dasharray:14 10;animation:wxSpin 6s linear infinite;opacity:.85}
+.wx-sun{stroke:#ffb300}.wx-fog{stroke:#9fb3c8}.wx-storm{stroke:#7c4dff}
+@keyframes wxSpin{to{stroke-dashoffset:-240}}
+.wxCard{border:3px solid #ffd54a}
+
 </style>
 </head>
 <body>
@@ -375,10 +396,11 @@ input{font:inherit}
       <button class="big b-pri" id="bLocal"><svg class="ic"><use href="#i-screen"/></svg><span><b>Play on this screen</b><small>everyone at one computer</small></span></button>
       <button class="big" id="bHost"><svg class="ic"><use href="#i-wifi"/></svg><span><b>Host an online room</b><small>each player on their own device</small></span></button>
       <div class="joinRow"><input id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off"><button class="big" id="bJoin"><svg class="ic"><use href="#i-key"/></svg><span><b>Join</b></span></button></div>
+      <button class="big b-ghost" id="bLB" onclick="openLB()"><span><b>🏆 Leaderboard</b></span></button>
       <button class="big b-ghost" id="bCont" style="display:none"><svg class="ic"><use href="#i-play"/></svg><span><b>Continue last war</b></span></button>
     </div>
   </div>
-  <div class="tVer">v10 · RIFT</div>
+  <div class="tVer">v11 · RIFT</div>
 </section>
 
 <!-- ================= LOBBY ================= -->
@@ -392,6 +414,7 @@ input{font:inherit}
     <aside class="lbSide">
 
       <div id="plList"></div>
+      <div id="shopBox"></div>
       <div class="row"><button class="sbtn" id="addPl"><svg class="ic"><use href="#i-plus"/></svg>Add</button><button class="sbtn" id="rndPl"><svg class="ic"><use href="#i-dice"/></svg>Random factions</button></div>
       <div id="setBox"></div>
       <button class="big b-pri" id="bStart"><svg class="ic"><use href="#i-swords"/></svg><span><b>Start the war</b></span></button>
@@ -505,6 +528,14 @@ const XBR=[];
   REALMS[ra].t.forEach(i=>REALMS[rb].t.forEach(j=>{ if(i===m[0]||j===m[1]) return; const d=Math.hypot(TERR[i].cx-TERR[j].cx,TERR[i].cy-TERR[j].cy); if(!best||d<best[2]) best=[i,j,d]; }));
   if(best) XBR.push(best); });
 const TI=n=>TERR.findIndex(t=>t.n===n);
+// v11: CLIMA DOS PLANETAS — a cada rodada 1 ilha ganha um clima com bônus
+const WEATHERS=[
+ {k:'sun',  ic:'☀️',n:'Heat Wave',     d:'Attacking INTO this island: +1 on the best attack die.'},
+ {k:'fog',  ic:'🌫️',n:'Thick Fog',     d:'Defending on this island: +1 on the best defense die.'},
+ {k:'storm',ic:'⚡',n:'Thunder Storm', d:'Conquer a land here: +1 extra XP.'}];
+function rollWeather(){ const prev=S.wx; let r,k; do{ r=rnd(REALMS.length); k=rnd(WEATHERS.length); }while(prev&&prev.r===r); S.wx={r,k}; const W=WEATHERS[k];
+  log(`${W.ic} <b>${W.n}</b> on <b>${REALMS[r].n}</b>! ${W.d}`); fx('toast',`${W.ic} <b>${W.n}</b> on <b>${REALMS[r].n}</b>!<br><small>${W.d}</small>`); }
+const wxOn=(i,k)=>S.wx&&TERR[i].r===S.wx.r&&WEATHERS[S.wx.k].k===k;
 
 /* ================= CARDS ================= */
 const CARDS={
@@ -549,7 +580,7 @@ const canAct=()=>owns(S.cur);
 
 function newGame(seats,cfg){
   const n=seats.length;
-  S={v:11,players:seats.map(s=>({name:s.name,av:s.av||'',f:s.f,xp:0,cd:0,cards:[],alive:true,mission:null,blocked:-1})),
+  S={v:11,players:seats.map(s=>({name:s.name,av:s.av||'',aura:s.aura||'',f:s.f,xp:0,cd:0,cards:[],alive:true,mission:null,blocked:-1})),
      cur:0,phase:'deploy',pool:0,turnNo:0,round:1,terr:TERR.map(()=>({o:-1,t:3})),moves:1,conq:0,leap:0,reroll:0,rampage:0,cry:0,cheat:0,
      sel:null,mode:null,B:null,ui:null,log:[],chUsed:[],chCount:0,cfg,left:cfg.min*60000,turnLeft:(cfg.turnSec||0)*1000,paused:false,
      trades:0,evOrder:shuffle(EVENTS.map((e,i)=>e.t==='d'?i:-1).filter(i=>i>=0)),evPtr:0,bid:0,undo:[],killedBy:{},over:false,xb:n>=4?1:0};
@@ -563,7 +594,7 @@ function newGame(seats,cfg){
     pl.col = ok(FAC[pl.f].col) ? FAC[pl.f].col : PAL.filter(c=>!prev.includes(c)).sort((x,y)=>far(y)-far(x))[0]; });
   const pool=shuffle(MISSIONS.map((_,i)=>i));
   S.players.forEach((pl,p)=>{ const m={...MISSIONS[pool[p%pool.length]]}; if(m.k==='kill'){ const o=S.players.map((_,i)=>i).filter(i=>i!==p); m.target=pick(o); } pl.mission=m; });
-  S.cur=rnd(n); log(`The war begins! ${PN(S.cur)} plays first.`); startTurn();
+  S.cur=rnd(n); rollWeather(); log(`The war begins! ${PN(S.cur)} plays first.`); startTurn();
 }
 function reinforcement(p){ return Math.max(3,Math.floor(owned(p)/3)) + realmBonus(p).reduce((s,r)=>s+REALMS[r].b,0); }
 function realmOwner(r){ const o=S.terr[REALMS[r].t[0]].o; return REALMS[r].t.every(i=>S.terr[i].o===o)?o:-2; }
@@ -578,7 +609,7 @@ function startTurn(){
 function nextAlive(p){ let n=p; do{ n=(n+1)%S.players.length; }while(!S.players[n].alive&&n!==p); return n; }
 function endTurn(){
   if(S.conq>0) drawCard(S.cur,true);
-  const n=nextAlive(S.cur), wrapped=n<=S.cur; S.cur=n; if(wrapped) S.round++;
+  const n=nextAlive(S.cur), wrapped=n<=S.cur; S.cur=n; if(wrapped){ S.round++; rollWeather(); }
   startTurn();
   if(wrapped && S.round>=2 && !S.over){ const alive=S.players.map((p,i)=>p.alive?i:-1).filter(i=>i>=0); startEvent(alive[(S.round-2)%alive.length]); }
 }
@@ -614,7 +645,7 @@ function missionProg(p){
   if(m.k==='terr') return [Math.min(owned(p),m.n),m.n];
   const t=S.terr.length, left=owned(m.target); return [t-left,t];
 }
-function gameOver(why,w){ S.over=true; S.B=null; S.mode=null; S.ui={k:'over',why,w}; fx('win'); }
+function gameOver(why,w){ S.over=true; S.B=null; S.mode=null; S.ui={k:'over',why,w}; if(MODE!=='client') try{ S.ui.lb=recordLB(w); }catch(e){} fx('win'); }
 function rankList(){ return S.players.map((p,i)=>({p,i,t:owned(i),tr:troopsOf(i)})).sort((a,b)=>b.t-a.t||b.tr-a.tr); }
 function eliminate(prev){
   const pp=S.players[prev]; pp.alive=false; S.killedBy[prev]=S.cur;
@@ -699,12 +730,13 @@ function rollOnce(){
   const bA=ra.map(()=>0), bD=rd.map(()=>0), bo=B.bonus||{};
   if(bo.side==='A') bA[0]+=bo.x; if(bo.side==='D') bD[0]+=bo.x; if(S.cry) bA[0]++;
   if(D.tower) bD[0]++; if((D.sb||0)>S.turnNo) bD[0]++;
+  if(wxOn(B.d,'sun')) bA[0]++; if(wxOn(B.d,'fog')) bD[0]++;
   let lA=0,lD=0; const win=[]; for(let k=0;k<Math.min(nA,nD);k++){ if(ra[k]+bA[k]>rd[k]+bD[k]){ lD++; win.push('A'); } else { lA++; win.push('D'); } }
   A.t-=lA; D.t-=lD; B.rolls++; B.last={n:B.rolls,ra,rd,bA,bD,lA,lD,win};
   fx('dice'); if(lD) fx('hit',B.d); if(lA) fx('hit',B.a);
   if(D.t<=0){
     const prev=D.o; D.o=S.cur; D.t=0; D.tower=0; D.trap=0; D.sb=0; D.frz=0; D.rift=0;
-    B.stage='won'; B.mv=Math.min(3,A.t-1); S.conq++; gainXP(S.cur,1);
+    B.stage='won'; B.mv=Math.min(3,A.t-1); S.conq++; gainXP(S.cur,wxOn(B.d,'storm')?2:1);
     log(`🏴 ${PN(S.cur)} conquered ${TN(B.d)}!`); fx('conquer',B.d);
     if(prev>=0&&owned(prev)===0) eliminate(prev);
     checkWin();
@@ -1232,7 +1264,7 @@ function buildMap(svg,live){
        `<text class="nm" x="${t.cx}" y="${t.cy-24}">${t.n}</text><g class="mk" transform="translate(${t.cx+22},${t.cy-12})"></g>`+
        `<g class="bd" style="transform-origin:${t.cx}px ${t.cy+8}px"><circle cx="${t.cx}" cy="${t.cy+8}" r="18"/><text x="${t.cx}" y="${t.cy+15.5}">0</text></g></g>`; });
   REALMS.forEach((R,ri)=>{ const y=ri===0?R.cy+R.ry+26:R.cy-R.ry-14; h+=`<text class="realmLbl" x="${R.cx}" y="${y}" text-anchor="middle">${R.n.toUpperCase()} <tspan class="realmB" style="fill:#fff">+${R.b}</tspan></text>`; });
-  h+=`<g id="arrowG"></g>`;
+  h+=`<g id="wxG" style="pointer-events:none"></g><g id="arrowG"></g>`;
   svg.innerHTML=h;
   if(live){
     svg.querySelectorAll('.cell').forEach(c=>{ const i=+c.dataset.i;
@@ -1279,7 +1311,7 @@ function render(){
   $('bMute').innerHTML=ic(muted?'mute':'sound'); $('bPause').innerHTML=ic(S.paused?'play':'pause');
   // rail
   let r=''; S.players.forEach((p,i)=>{ const F=FAC[p.f], l=lvlOf(p.xp), cur=i===S.cur;
-    r+=`<div class="seat ${cur?'cur':''} ${p.alive?'':'dead'}" style="--c:${pc(i)}"><div class="ring">${ringSVG(xpPct(p.xp),pc(i))}${badgeP(i)}<span class="lvl">LV${l}</span></div>
+    r+=`<div class="seat ${cur?'cur':''} ${p.alive?'':'dead'} aura-${p.aura||''}" style="--c:${pc(i)}"><div class="ring">${ringSVG(xpPct(p.xp),pc(i))}${badgeP(i)}<span class="lvl">LV${l}</span></div>
       <div style="min-width:0"><div class="nm">${avP(i)} ${esc(p.name)}${MODE!=='local'&&seatOnline(i)?' <span style="color:var(--ok);font-size:12px">●</span>':''}</div><div class="fnm">${F.name}</div>
       <div class="st"><span title="lands">${ic('map')}${owned(i)}</span><span title="troops">${ic('shield')}${troopsOf(i)}</span>${p.cd>0?`<span title="power recharging">${ic('bolt')}${p.cd}</span>`:''}</div></div>
       <div class="cdots">${p.cards.map(()=>'<i></i>').join('')}</div>${cur&&S.cfg.turnSec?`<div class="tbar"><i id="tbar"></i></div>`:''}</div>`; });
@@ -1293,7 +1325,10 @@ function renderClock(){
   const tb=$('tbar'); if(tb&&S.cfg.turnSec) tb.style.width=clamp(S.turnLeft/(S.cfg.turnSec*1000)*100,0,100)+'%';
 }
 function renderIntel(){
-  let h=`<div class="card2"><h3>${ic('map')} REALM BONUS</h3>`;
+  const g=$('map').querySelector('#wxG'); if(g&&S.wx){ const R=REALMS[S.wx.r], W=WEATHERS[S.wx.k], sig=S.wx.r+'-'+S.wx.k; if(g.dataset.s!==sig){ g.dataset.s=sig;
+    g.innerHTML=`<ellipse class="wxHalo wx-${W.k}" cx="${R.cx}" cy="${R.cy}" rx="${R.rx*1.12}" ry="${R.ry*1.12}"/><text x="${R.cx+R.rx*.78}" y="${R.cy-R.ry*.62}" font-size="44" text-anchor="middle">${W.ic}</text>`; } }
+  let h=S.wx?`<div class="card2 wxCard"><h3>${WEATHERS[S.wx.k].ic} WEATHER · ${REALMS[S.wx.r].n.toUpperCase()}</h3><p style="margin:4px 0 0"><b>${WEATHERS[S.wx.k].n}</b>: ${WEATHERS[S.wx.k].d}</p><p style="margin:2px 0 0;color:var(--ink2);font-size:13px">Changes every round.</p></div>`:'';
+  h+=`<div class="card2"><h3>${ic('map')} REALM BONUS</h3>`;
   REALMS.forEach((R,r)=>{ const o=realmOwner(r); h+=`<div class="rlm"><span class="sw"><svg><use href="#r-${R.g}"/></svg></span><span class="nm">${R.n}</span>${o>=0?`<span class="own" style="background:${pc(o)}" title="${esc(S.players[o].name)}"></span>`:''}<span class="bn">+${R.b}</span></div>`; });
   h+=`<div class="rlm" style="color:var(--ink2);font-size:13px">${ic('portal')} Portals connect to ALL portals.</div></div>`;
   h+=`<div class="card2 log"><h3>${ic('scroll')} WAR REPORT</h3>${S.log.map(l=>`<p>${l}</p>`).join('')}</div>`;
@@ -1325,6 +1360,26 @@ function renderDock(){
   const last=pl.cards[pl.cards.length-1]; LASTCARD=last?last.id:LASTCARD;
 }
 let LASTCARD=-1;
+
+/* ================= v11: LEADERBOARD + GOLD + AURAS (fica salvo no PC de quem cria a sala) ================= */
+const LBK='miniwar-lb';
+function lbGet(){ try{ return JSON.parse(localStorage.getItem(LBK))||{}; }catch(e){ return {}; } }
+function lbSet(o){ try{ localStorage.setItem(LBK,JSON.stringify(o)); }catch(e){} }
+const lbNew=()=>({w:0,g:0,st:0,best:0,gold:0,own:[''],aura:''});
+const AURAS=[{k:'',n:'No aura',p:0},{k:'glow',n:'✨ Gold Glow',p:20},{k:'ice',n:'❄️ Ice Aura',p:40},{k:'fire',n:'🔥 Fire Aura',p:40},{k:'rainbow',n:'🌈 Rainbow',p:80}];
+function recordLB(w){ const L=lbGet(), earn=[];
+  S.players.forEach((p,i)=>{ const r=L[p.name]||(L[p.name]=lbNew()); r.g++; let got=3+Math.min(10,owned(i));
+    if(i===w){ r.w++; r.st++; r.best=Math.max(r.best,r.st); got+=15+5*Math.min(r.st-1,3); } else r.st=0;
+    r.gold+=got; earn.push({n:p.name,got,win:i===w,st:r.st}); });
+  lbSet(L); return {earn,rows:lbRows(L)}; }
+function lbRows(L){ return Object.entries(L).map(([n,r])=>({n,...r})).sort((a,b)=>b.w-a.w||b.gold-a.gold).slice(0,10); }
+function lbHTML(rows){ if(!rows||!rows.length) return '<p style="color:var(--ink2)">No wars yet. Win one to be the first!</p>';
+  return `<table class="lbT"><tr><th></th><th>Player</th><th>🏆 Wins</th><th>🔥 Streak</th><th>🪙 Gold</th></tr>${rows.map((r,k)=>`<tr><td>${['🥇','🥈','🥉'][k]||k+1}</td><td><b>${esc(r.n)}</b></td><td>${r.w}</td><td>${r.st}${r.best>=3?' ⭐':''}</td><td>${r.gold}</td></tr>`).join('')}</table>`; }
+function openLB(){ LOCAL='lb'; ov(`<div style="min-width:520px"><div class="mt">🏆 Leaderboard</div>${lbHTML(lbRows(lbGet()))}<p style="color:var(--ink2);font-size:14px">Win = +15 🪙 (+5 for each win in a row) · every land you hold at the end = +1 🪙 · playing = +3 🪙</p><div class="mrow"><button class="go light" onclick="closeLocal()">${ic('x')} Close</button></div></div>`); }
+function buyAura(name,k){ const L=lbGet(), r=L[name]||(L[name]=lbNew()), a=AURAS.find(x=>x.k===k); if(!a) return false;
+  if(!r.own.includes(k)){ if(r.gold<a.p) return false; r.gold-=a.p; r.own.push(k); } r.aura=k; lbSet(L); return true; }
+function shopHTML(name,r,av){ r=r||lbNew(); return `<div class="lbl" style="margin-top:12px">✨ AURA SHOP · ${esc(name)} · 🪙 ${r.gold}</div><div class="shop">${AURAS.map(a=>{ const own=r.own.includes(a.k), on=r.aura===a.k;
+  return `<button class="shopIt ${on?'on':''}" data-k="${a.k}" ${!own&&r.gold<a.p?'disabled':''}><span class="auraDemo aura-${a.k}">${av||'🙂'}</span>${a.n}<small>${on?'ON':own?'use':a.p+' 🪙'}</small></button>`; }).join('')}</div>`; }
 
 /* ================= OVERLAYS ================= */
 let LOCAL=null, OVSIG='';
@@ -1362,7 +1417,7 @@ function renderClash(){
   MGL=null;
   const mgLine = bo.side ? `<b style="color:${bo.side==='A'?pc(S.cur):pc(B.def)}">${bo.side==='A'?esc(S.players[S.cur].name):B.def<0?'The Wild':esc(S.players[B.def].name)}</b> won the ${MG_INFO[B.mg.type].n}: <b>+${bo.x}</b> on the best die${bo.x>1?' ⚡ PERFECT!':''}` : `Nobody won the ${MG_INFO[B.mg.type].n}. No bonus.`;
   const ans = B.mg.ans&&B.mg.type!=='draw' ? `<div class="ansShow">Answer: <b>${esc(B.mg.ans)}</b></div>` : B.mg.word?`<div class="ansShow">Answer: <b>${esc(B.mg.word)}</b> ${B.mg.ans&&B.mg.type==='draw'?B.mg.ans:''}</div>`:'';
-  const flags=[]; if(S.cry) flags.push(['speak','Battle Cry +1']); if(S.reroll) flags.push(['dice','Second Chance']); if(S.rampage&&S.terr[B.a].t>=5) flags.push(['skull','Rampage: 4 dice']); if(S.terr[B.d].tower) flags.push(['tower','Tower +1 defense']); if((S.terr[B.d].sb||0)>S.turnNo) flags.push(['shield','Sandbags +1']);
+  const flags=[]; if(S.cry) flags.push(['speak','Battle Cry +1']); if(S.reroll) flags.push(['dice','Second Chance']); if(S.rampage&&S.terr[B.a].t>=5) flags.push(['skull','Rampage: 4 dice']); if(S.terr[B.d].tower) flags.push(['tower','Tower +1 defense']); if((S.terr[B.d].sb||0)>S.turnNo) flags.push(['shield','Sandbags +1']); if(wxOn(B.d,'sun')) flags.push(['bolt','☀️ Heat Wave: attack +1']); if(wxOn(B.d,'fog')) flags.push(['shield','🌫️ Fog: defense +1']); if(wxOn(B.d,'storm')) flags.push(['bolt','⚡ Storm: +1 XP if you win']);
   let h=`<div class="cres">${mgLine}</div>${ans}${flags.length?`<div class="flags">${flags.map(([i,t])=>`<span class="flag">${ic(i)}${t}</span>`).join('')}</div>`:''}`;
   const L=B.last, ca=pc(S.cur), cd=pc(B.def);
   if(L){ const d=(v,c,b,lost)=>`<div class="die ${L.n===LASTROLL?'':'roll'} ${lost?'lost':''}" style="--c:${c}">${pips(v)}${b?`<span class="pl">+${b}</span>`:''}</div>`;
@@ -1408,7 +1463,7 @@ function renderOver(){ const u=S.ui, sig='O'+u.w; if(OVSIG===sig) return; OVSIG=
   const head=u.why==='mission'?'SECRET MISSION COMPLETE!':u.why==='conquest'?'THE WORLD IS YOURS!':'TIME IS UP!';
   ov(`<div style="text-align:center;--c:${pc(u.w)};min-width:520px"><div class="lbl">${head}</div>${badgeP(u.w,'width:110px;height:110px;margin:10px auto')}<div class="mt" style="justify-content:center;font-size:44px">${esc(w.name)} WINS!</div>
    <p>${u.why==='mission'?'Mission: '+missionText(w.mission):''}</p><div class="podium">${rankList().map((r,k)=>`<div class="seat" style="--c:${pc(r.i)}">${badgeP(r.i,'width:40px;height:40px')}<div class="nm">${k+1}. ${esc(r.p.name)}</div><div class="st" style="margin-left:auto">${ic('map')}${r.t} ${ic('shield')}${r.tr}</div></div>`).join('')}</div>
-   <div class="say" style="margin:auto">🗣 "What was your best move? What went wrong?"</div>${MODE!=='client'?`<div class="mrow"><button class="go hot" onclick="toLobby()">${ic('swords')} NEW WAR</button></div>`:''}</div>`); confetti(pc(u.w)); }
+   ${u.lb?`<div class="lbl" style="margin-top:10px">GOLD EARNED</div><div class="flags" style="justify-content:center">${u.lb.earn.map(e=>`<span class="flag">${esc(e.n)} +${e.got} 🪙${e.win&&e.st>1?' · 🔥'+e.st+' in a row':''}</span>`).join('')}</div>${lbHTML(u.lb.rows)}`:''}<div class="say" style="margin:auto">🗣 "What was your best move? What went wrong?"</div>${MODE!=='client'?`<div class="mrow"><button class="go hot" onclick="toLobby()">${ic('swords')} NEW WAR</button></div>`:''}</div>`); confetti(pc(u.w)); }
 
 /* --- local modals --- */
 function openCard(i){ const v=V(), pl=S.players[v], c=pl.cards[i]; if(!c) return; const C=CARDS[c.k], lock=c.t>=S.turnNo, ok=v===S.cur&&canAct()&&!lock&&!S.mode&&!S.B&&!S.ui;
@@ -1514,7 +1569,7 @@ function runFx([k,a,b]){
 }
 function popB(i){ const el=cellEl(i); if(!el) return; const b=el.querySelector('.bd'); b.classList.remove('pop'); void b.getBBox(); b.classList.add('pop'); }
 function shakeC(i){ const el=i!=null&&cellEl(i); if(!el) return; el.classList.remove('shake'); void el.getBBox(); el.classList.add('shake'); }
-function banner(){ if(!S) return; const p=P(); const d=document.createElement('div'); d.className='banner'; d.style.setProperty('--c',pc(S.cur)); d.innerHTML=`<div>${badgeP(S.cur)} <span style="font-size:60px;line-height:1">${avP(S.cur)}</span> ${esc(p.name)}'s turn</div>`; document.body.appendChild(d); setTimeout(()=>d.remove(),1900); }
+function banner(){ if(!S) return; const p=P(); const d=document.createElement('div'); d.className='banner aura-'+(p.aura||''); d.style.setProperty('--c',pc(S.cur)); d.innerHTML=`<div>${badgeP(S.cur)} <span style="font-size:60px;line-height:1">${avP(S.cur)}</span> ${esc(p.name)}'s turn</div>`; document.body.appendChild(d); setTimeout(()=>d.remove(),1900); }
 const cv=$('fx'), cx=cv.getContext('2d'); let parts=[], fxOn=false;
 function sizeCv(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); } addEventListener('resize',sizeCv); sizeCv();
 function burst(i,col,n){ if(i==null||!$('game').classList.contains('on')) return; const [x,y]=terrXY(i); for(let k=0;k<n;k++){ const a=Math.random()*6.28, s=2+Math.random()*6; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,l:40+rnd(25),c:Math.random()<.3?'#fff':col,r:3+Math.random()*4}); } runP(); }
@@ -1566,6 +1621,9 @@ function renderLobby(){
     $('lbWait').innerHTML=MODE==='host'?`📎 Copy the link and send it. Players type their OWN name.<br>Playing too? Click <b>Add</b> for yourself.<br>${on.length} online${ready<2?' · need 2 players with a faction':''}.`:ready<2?'Pick factions for at least 2 players.':'';
   }
   $('plList').innerHTML=pl;
+  { const who=isC?MYNAME:PL[SELP], LBx=isC?(L.LB||{}):lbGet(); const box=$('shopBox');
+    if(box){ box.innerHTML=MODE!=='local'&&who&&(!isC||L.PL.includes(who))?shopHTML(who,LBx[who],(isC?(L.AV||{}):AV)[who]):(MODE==='local'&&who?shopHTML(who,LBx[who],AV[who]):'');
+      box.querySelectorAll('.shopIt').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; sfx.card(); if(isC) netSend({t:'buy',name:MYNAME,k}); else { if(buyAura(who,k)) toast('✨ Aura on!'); renderLobby(); bcastLobby(); } }); } }
   if(isC&&!MYNAME){ const inp=$('myName'); if(inp){ inp.value=renderLobby.typed||''; inp.oninput=()=>{ renderLobby.typed=inp.value; }; setTimeout(()=>{ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); },0); }
     $('plList').querySelectorAll('.av').forEach(b=>b.onclick=()=>{ MYAV=b.dataset.av; sfx.sel(); renderLobby(); });
     const go=()=>{ const n=(renderLobby.typed||'').trim().replace(/[<>"'`]/g,'').slice(0,12); if(!n) return toast('Type your name!'); if(L.PL.includes(n)&&on.includes(n)) return toast('That name is taken. Try another!'); claimName(n); };
@@ -1585,7 +1643,7 @@ function renderLobby(){
     const nx=PL.findIndex(x=>ASG[x]==null); if(nx>=0) SELP=nx; saveSetup(); renderLobby(); bcastLobby(); });
 }
 function startWar(){
-  const seats=PL.filter(n=>ASG[n]!=null).map((n,k)=>({name:n,f:ASG[n],av:AV[n]||AVS[k%AVS.length]})); if(seats.length<2) return;
+  const LBn=lbGet(); const seats=PL.filter(n=>ASG[n]!=null).map((n,k)=>({name:n,f:ASG[n],av:AV[n]||AVS[k%AVS.length],aura:(LBn[n]&&LBn[n].aura)||''})); if(seats.length<2) return;
   newGame(shuffle(seats),{...CFG}); if(MODE==='host') S.room=ROOM; enterGame(); commit();
 }
 function enterGame(){ show('game'); ovOff(); LOCAL=null; buildMap($('map'),true); }
@@ -1602,7 +1660,7 @@ function netStart(){ loadMqtt(()=>{ BROKERS.forEach(u=>{ let c; try{ c=mqtt.conn
   CLs.push(c); }); }); }
 function pub(top,m,retain){ const s=JSON.stringify(m); CLs.forEach(c=>{ if(c.connected) try{ c.publish(TP+ROOM+top,s,{qos:0,retain:!!retain}); }catch(e){} }); }
 function netSend(m){ m.cid=CID; m.mid=++MSGN; pub('/up',m); }
-const lobbyObj=()=>({PL,ASG,AV,CFG,on:onlineNames()});
+const lobbyObj=()=>{ const L=lbGet(), LB={}; PL.forEach(n=>{ if(L[n]) LB[n]=L[n]; }); return {PL,ASG,AV,LB,CFG,on:onlineNames()}; };
 function netState(f){ if(MODE!=='host') return; pub('/down',{hs:HS,seq:++NSEQ,L:lobbyObj(),S:S?{...S,chUsed:0}:null,fx:f||[]},true); }
 function bcastLobby(){ if(MODE==='host') netState([]); }
 function onlineNames(){ const now=Date.now(); return [...new Set(Object.values(ONL).filter(o=>now-o.last<12000&&o.name).map(o=>o.name))]; }
@@ -1614,6 +1672,7 @@ function onHostMsg(m){
   if(m.t==='join'&&m.name&&!S){ const n=String(m.name).replace(/[<>"'`]/g,'').slice(0,12); let ch=false;
     if(n&&!PL.includes(n)&&PL.length<5){ PL.push(n); ch=true; } if(n&&PL.includes(n)&&m.av&&AVS.includes(m.av)&&AV[n]!==m.av){ AV[n]=m.av; ch=true; }
     if(ch){ saveSetup(); renderLobby(); netState([]); } }
+  if(m.t==='buy'&&!S&&PL.includes(m.name)){ if(buyAura(m.name,m.k)){ renderLobby(); netState([]); } return; }
   if(m.t==='pick'&&!S&&PL.includes(m.name)){ const f=+m.f, o=Object.keys(ASG).find(n=>ASG[n]===f&&PL.includes(n)); if(!o||o===m.name){ ASG[m.name]=f; saveSetup(); renderLobby(); } netState([]); return; }
   if(m.t==='act'&&S){ const seat=S.players.findIndex(p=>p.name===m.name); if(seat<0) return; if(!S.over||m.type==='pause') { if(H[m.type]&&allowed(m.type,m.d||{},seat)){ H[m.type](m.d||{}); commit(); } } return; }
   if(onlineNames().join()!==was){ if(!S) renderLobby(); else render(); netState([]); }
