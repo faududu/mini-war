@@ -472,8 +472,8 @@ const FAC=[
  {name:'Storm Hawks',  col:'#f2b400',em:'hawk',  pw:'SKY LEAP',     k:'leap',   n:[1,2,2,3],      t:n=>`This turn, ${pl_(n,'attack')} can fly OVER a land (range 2).`},
  {name:'Venom Vipers', col:'#1fa463',em:'viper', pw:'VENOM TRAP',   k:'trap',   n:[1,1,2,2],tgt:1, t:n=>`Hide ${pl_(n,'trap')} on your lands. The next attacker there loses 2 troops first.`},
  {name:'Iron Rhinos',  col:'#67778e',em:'rhino', pw:'WATCHTOWER',   k:'tower',  n:[1,1,2,2],tgt:1, t:n=>`Build ${pl_(n,'tower')}: +1 on the best defense die there, until it is captured.`},
- {name:'Moon Witches', col:'#9b51e0',em:'witch', pw:'HEX CHARM',    k:'charm',  n:[1,1,2,3],tgt:1, t:n=>`An enemy land next to you with ${n} or fewer troops joins your side. No battle.`},
- {name:'Sand Scarabs', col:'#a8682a',em:'scarab',pw:'MIRAGE',       k:'swap',   n:[2,3,4,5],tgt:1, t:n=>`Swap the troops of your land and an enemy land next to it (difference up to ${n}).`},
+ {name:'Moon Witches', col:'#9b51e0',em:'witch', pw:'HEX CHARM',    k:'charm',  n:[1,2,3,4],tgt:1, t:n=>`An enemy land next to you with ${n} or fewer troops joins your side. No battle.`},
+ {name:'Sand Scarabs', col:'#a8682a',em:'scarab',pw:'MIRAGE',       k:'swap',   n:[2,3,4,5],tgt:1, t:n=>`Swap troops with a BIGGER enemy land next to yours (you gain up to ${n}).`},
  {name:'Coral Sirens', col:'#ff4f9a',em:'siren', pw:'SIREN SONG',   k:'lure',   n:[1,2,2,3],tgt:1, t:n=>`Pull ${pl_(n,'troop')} from an enemy land next to you into your land.`},
  {name:'Night Owls',   col:'#3d3a9e',em:'owl',   pw:'SECOND CHANCE',k:'reroll', n:[1,1,2,2],      t:n=>`Your next ${pl_(n,'battle')}: every 1 or 2 you roll is rolled again.`},
  {name:'Bone Titans',  col:'#e53935',em:'titan', pw:'RAMPAGE',      k:'rampage',n:[1,1,2,2],      t:n=>`Your next ${pl_(n,'battle')}: attack with 4 dice (needs 5+ troops).`},
@@ -580,7 +580,7 @@ const canAct=()=>owns(S.cur);
 
 function newGame(seats,cfg){
   const n=seats.length;
-  S={v:11,players:seats.map(s=>({name:s.name,av:s.av||'',aura:s.aura||'',f:s.f,xp:0,cd:0,cards:[],alive:true,mission:null,blocked:-1})),
+  S={v:11,players:seats.map(s=>({name:s.name,av:s.av||'',aura:s.aura||'',f:s.f,xp:0,cd:2,cards:[],alive:true,mission:null,blocked:-1})),
      cur:0,phase:'deploy',pool:0,turnNo:0,round:1,terr:TERR.map(()=>({o:-1,t:3})),moves:1,conq:0,leap:0,reroll:0,rampage:0,cry:0,cheat:0,
      sel:null,mode:null,B:null,ui:null,log:[],chUsed:[],chCount:0,cfg,left:cfg.min*60000,turnLeft:(cfg.turnSec||0)*1000,paused:false,
      trades:0,evOrder:shuffle(EVENTS.map((e,i)=>e.t==='d'?i:-1).filter(i=>i>=0)),evPtr:0,bid:0,undo:[],killedBy:{},over:false,xb:n>=4?1:0};
@@ -769,8 +769,8 @@ function powerTargets(k,m){
     case 'trap':  return all.filter(i=>T[i].o===me&&!T[i].trap);
     case 'tower': { const cap=tierOf(lvlOf(P().xp))+1; if(T.filter(t=>t.o===me&&t.tower).length>=cap) return []; return all.filter(i=>T[i].o===me&&!T[i].tower); }
     case 'charm': return all.filter(i=>T[i].o!==me&&!fz(i)&&T[i].t<=nmax&&adjMine(i));
-    case 'swap':  return m&&m.step===1 ? [...nb(m.a)].filter(j=>T[j].o!==me&&!fz(j)&&Math.abs(T[j].t-T[m.a].t)<=nmax&&T[j].t!==T[m.a].t)
-                                       : all.filter(i=>T[i].o===me&&!fz(i)&&[...nb(i)].some(j=>T[j].o!==me&&!fz(j)&&Math.abs(T[j].t-T[i].t)<=nmax&&T[j].t!==T[i].t));
+    case 'swap':  return m&&m.step===1 ? [...nb(m.a)].filter(j=>T[j].o!==me&&!fz(j)&&T[j].t-T[m.a].t<=nmax&&T[j].t>T[m.a].t)
+                                       : all.filter(i=>T[i].o===me&&!fz(i)&&[...nb(i)].some(j=>T[j].o!==me&&!fz(j)&&T[j].t-T[i].t<=nmax&&T[j].t>T[i].t));
     case 'lure':  return all.filter(i=>T[i].o!==me&&T[i].t>=2&&!fz(i)&&adjMine(i));
     case 'rift':  return all.filter(i=>T[i].o===me&&!isPortal(i));
     case 'crate': case 'sand': return all.filter(i=>T[i].o===me&&!fz(i));
