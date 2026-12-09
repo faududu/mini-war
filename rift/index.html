@@ -530,7 +530,10 @@ const REALMS=[
  {n:'Wild Jungle', b:3,cx:1150,cy:655,rx:215,ry:148,g:'leaf',   s:[[-.55,-.45],[.3,-.5],[-.05,.05],[.6,.25],[-.45,.55]],names:['Vine Temple','Monkey Bay','Rain Forest','Snake River','Parrot Coast']},
  {n:'Sun Desert',  b:2,cx:700, cy:768,rx:228,ry:80, g:'sun',    s:[[-.66,0],[-.22,.2],[.22,-.2],[.66,0]],               names:['Sand Dune','Oasis','Pyramid','Scorpion Pass']},
  {n:'Coral Coast', b:3,cx:250, cy:655,rx:215,ry:148,g:'wave',   s:[[.55,-.45],[-.3,-.5],[.05,.05],[-.6,.25],[.45,.55]], names:['Coral Reef','Shark Bay','Lighthouse','Pirate Port','Shipwreck']},
- {n:'Sky Cliffs',  b:2,cx:228, cy:262,rx:172,ry:148,g:'cloud',  s:[[.4,-.45],[-.45,-.35],[.35,.45],[-.45,.45]],           names:['Cloud Tower','Windmill','Eagle Nest','Storm Peak']}
+ {n:'Sky Cliffs',  b:2,cx:228, cy:262,rx:172,ry:148,g:'cloud',  s:[[.4,-.45],[-.45,-.35],[.35,.45],[-.45,.45]],           names:['Cloud Tower','Windmill','Eagle Nest','Storm Peak']},
+ // v11: mapa MAIOR pra 4+ jogadores (fica escondido com 2-3)
+ {n:'Nebula Moon', b:2,cx:-150,cy:460,rx:150,ry:190,g:'crystal',ext:1,s:[[0,-.55],[-.45,0],[.45,.05],[0,.58]],           names:['Comet Bay','Star Dock','Moon Base','Asteroid Belt']},
+ {n:'Void Reach',  b:2,cx:1550,cy:460,rx:150,ry:190,g:'flame',ext:1,  s:[[0,-.55],[.45,0],[-.45,.05],[0,.58]],           names:['Black Hole','Solar Forge','Alien Hive','Meteor Crater']}
 ];
 const PORTALS=['Star Gate','Polar Camp','Vine Temple','Shipwreck'];
 const TERR=[];
@@ -564,13 +567,16 @@ const XBR=[];
 [[6,1],[1,2],[2,3],[3,4],[4,5],[5,6]].forEach(([ra,rb])=>{ const m=BRIDGES.find(([i,j])=>TERR[i].r===ra&&TERR[j].r===rb); let best=null;
   REALMS[ra].t.forEach(i=>REALMS[rb].t.forEach(j=>{ if(i===m[0]||j===m[1]) return; const d=Math.hypot(TERR[i].cx-TERR[j].cx,TERR[i].cy-TERR[j].cy); if(!best||d<best[2]) best=[i,j,d]; }));
   if(best) XBR.push(best); });
+const EXB=[];
+[[7,6],[7,5],[8,2],[8,3]].forEach(([ra,rb])=>{ let best=null; REALMS[ra].t.forEach(i=>REALMS[rb].t.forEach(j=>{ const d=Math.hypot(TERR[i].cx-TERR[j].cx,TERR[i].cy-TERR[j].cy); if(!best||d<best[2]) best=[i,j,d]; })); EXB.push(best); });
+const actR=r=>!REALMS[r].ext||(S&&S.big);
 const TI=n=>TERR.findIndex(t=>t.n===n);
 // v11: CLIMA DOS PLANETAS — a cada rodada 1 ilha ganha um clima com bônus
 const WEATHERS=[
  {k:'sun',  ic:'☀️',n:'Heat Wave',     d:'Attacking INTO this island: +1 on the best attack die.'},
  {k:'fog',  ic:'🌫️',n:'Thick Fog',     d:'Defending on this island: +1 on the best defense die.'},
  {k:'storm',ic:'⚡',n:'Thunder Storm', d:'Conquer a land here: +1 extra XP.'}];
-function rollWeather(){ const prev=S.wx; let r,k; do{ r=rnd(REALMS.length); k=rnd(WEATHERS.length); }while(prev&&prev.r===r); S.wx={r,k}; const W=WEATHERS[k];
+function rollWeather(){ const prev=S.wx; let r,k; do{ r=rnd(REALMS.length); k=rnd(WEATHERS.length); }while((prev&&prev.r===r)||!actR(r)); S.wx={r,k}; const W=WEATHERS[k];
   log(`${W.ic} <b>${W.n}</b> on <b>${REALMS[r].n}</b>! ${W.d}`); fx('toast',`${W.ic} <b>${W.n}</b> on <b>${REALMS[r].n}</b>!<br><small>${W.d}</small>`); }
 const wxOn=(i,k)=>S.wx&&TERR[i].r===S.wx.r&&WEATHERS[S.wx.k].k===k;
 
@@ -603,7 +609,7 @@ const troopsOf=p=>S.terr.reduce((s,t)=>s+(t.o===p?t.t:0),0);
 const aliveN=()=>S.players.filter(p=>p.alive).length;
 const fz=i=>(S.terr[i].frz||0)>S.turnNo;
 const isPortal=i=>TERR[i].portal || (S.terr[i].rift||0)>S.turnNo;
-function nb(i,noPortal){ const s=new Set(ADJ[i]); if(S&&S.xb) XBR.forEach(([a,b])=>{ if(a===i) s.add(b); if(b===i) s.add(a); }); if(!noPortal&&isPortal(i)) TERR.forEach((_,j)=>{ if(j!==i&&isPortal(j)) s.add(j); }); return s; }
+function nb(i,noPortal){ const s=new Set(ADJ[i]); if(S&&S.big) EXB.forEach(([a,b])=>{ if(a===i) s.add(b); if(b===i) s.add(a); }); if(S&&S.xb) XBR.forEach(([a,b])=>{ if(a===i) s.add(b); if(b===i) s.add(a); }); if(!noPortal&&isPortal(i)) TERR.forEach((_,j)=>{ if(j!==i&&isPortal(j)) s.add(j); }); return s; }
 const enemyOf=(i,p)=>S.terr[i].o!==p;
 function fx(k,a,b){ FX.push([k,a,b]); }
 function log(h){ S.log.unshift(h); S.log.length=Math.min(S.log.length,8); }
@@ -620,10 +626,10 @@ function newGame(seats,cfg){
   S={v:11,players:seats.map(s=>({name:s.name,av:s.av||'',aura:s.aura||'',f:s.f,xp:0,cd:2,cards:[],alive:true,mission:null,blocked:-1})),
      cur:0,phase:'deploy',pool:0,turnNo:0,round:1,terr:TERR.map(()=>({o:-1,t:3})),moves:1,conq:0,leap:0,reroll:0,rampage:0,cry:0,cheat:0,
      sel:null,mode:null,B:null,ui:null,log:[],chUsed:[],chCount:0,cfg,left:cfg.min*60000,turnLeft:(cfg.turnSec||0)*1000,paused:false,
-     trades:0,evOrder:shuffle(EVENTS.map((e,i)=>e.t==='d'?i:-1).filter(i=>i>=0)),evPtr:0,bid:0,undo:[],killedBy:{},over:false,xb:n>=4?1:0};
-  const outer=shuffle(TERR.map((_,i)=>i).filter(i=>TERR[i].r!==0)), per=Math.floor(outer.length/n);
+     trades:0,evOrder:shuffle(EVENTS.map((e,i)=>e.t==='d'?i:-1).filter(i=>i>=0)),evPtr:0,bid:0,undo:[],killedBy:{},over:false,xb:n>=4?1:0,big:n>=4?1:0};
+  const outer=shuffle(TERR.map((_,i)=>i).filter(i=>TERR[i].r!==0&&actR(TERR[i].r))), per=Math.floor(outer.length/n);
   outer.forEach((ti,k)=>{ if(k<per*n){ S.terr[ti].o=k%n; S.terr[ti].t=1; } else S.terr[ti].t=2; });
-  S.terr.forEach((t,i)=>{ if(t.o<0) t.t=TERR[i].r===0?2:1; });
+  S.terr.forEach((t,i)=>{ if(t.o<0) t.t=TERR[i].r===0?2:1; if(!actR(TERR[i].r)){ t.x=1; t.t=0; t.o=-1; } });
   const PAL=['#e53935','#1e6fff','#f2b400','#1fa463','#9b51e0','#ff4f9a','#00a3a3','#ff7a1a'], hx=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)), dist=(a,b)=>{ const x=hx(a),y=hx(b); return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]); };
   S.players.forEach((pl,i)=>{ const prev=S.players.slice(0,i).map(q=>q.col); const ok=c=>prev.every(q=>dist(q,c)>170)&&dist(c,'#a39a85')>90;
     // nunca 2 cores parecidas: se a da facção não serve, pega a da paleta MAIS LONGE de todas as já usadas
@@ -798,7 +804,7 @@ function closeClash(){
 
 /* ================= POWERS ================= */
 function powerTargets(k,m){
-  const me=S.cur, T=S.terr, all=T.map((_,i)=>i), adjMine=i=>[...nb(i)].some(j=>T[j].o===me);
+  const me=S.cur, T=S.terr, all=T.map((_,i)=>i).filter(i=>!T[i].x), adjMine=i=>[...nb(i)].some(j=>T[j].o===me);
   const nmax=m?m.n:0;
   switch(k){
     case 'fire':  return all.filter(i=>T[i].o===me&&[...nb(i)].some(j=>T[j].o!==me&&T[j].t>1));
@@ -1312,26 +1318,26 @@ function commit(){ if(!S) return; save(); const f=FX; FX=[]; if(MODE==='host') n
 function paint(f){ render(); (f||[]).forEach(runFx); }
 function later(ms,fn){ const s0=S; setTimeout(()=>{ if(!S||S!==s0) return; fn(); commit(); },ms); }
 function save(){ if(MODE==='client') return; try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
-function load(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); return s&&s.v===11&&!s.over?s:null; }catch(e){ return null; } }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(s&&s.terr) while(s.terr.length<TERR.length) s.terr.push({o:-1,t:0,x:1}); return s&&s.v===11&&!s.over?s:null; }catch(e){ return null; } }
 
 /* ================= MAP ================= */
 const NS='http://www.w3.org/2000/svg';
-function buildMap(svg,live){
+function buildMap(svg,live){ svg.setAttribute('viewBox', live&&S&&S.big?'-330 0 2060 860':'0 0 1400 860'); const act=r=>live?actR(r):!REALMS[r].ext;
   const pts=p=>p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
   const scaled=(R,k)=>R.isl.map(([x,y])=>[R.cx+(x-R.cx)*k,R.cy+(y-R.cy)*k]);
-  let h=`<rect x="-200" y="-200" width="1800" height="1260" fill="url(#pSea)"/>`;
-  REALMS.forEach(R=>{ h+=`<polygon points="${pts(scaled(R,1.09).map(([x,y])=>[x,y+12]))}" fill="#7c4dff" opacity=".35" filter="url(#neb)"/>`; });
-  (S&&S.xb?BRIDGES.concat(XBR):BRIDGES).forEach(([a,b])=>{ const A=TERR[a],B=TERR[b]; h+=`<line x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#00e5ff" stroke-opacity=".25" stroke-width="16" stroke-linecap="round"/><line class="warp" x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#7df9ff" stroke-width="4" stroke-dasharray="10 8"/>`; });
-  REALMS.forEach(R=>{ h+=`<polygon points="${pts(scaled(R,1.07))}" fill="#1b2152" stroke="#9fb4ff" stroke-width="3"/>`; });
+  let h=`<rect x="-700" y="-300" width="2800" height="1460" fill="url(#pSea)"/>`;
+  REALMS.forEach((R,ri)=>{ if(!act(ri)) return; h+=`<polygon points="${pts(scaled(R,1.09).map(([x,y])=>[x,y+12]))}" fill="#7c4dff" opacity=".35" filter="url(#neb)"/>`; });
+  (live&&S&&S.xb?BRIDGES.concat(XBR,S.big?EXB:[]):BRIDGES).forEach(([a,b])=>{ const A=TERR[a],B=TERR[b]; h+=`<line x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#00e5ff" stroke-opacity=".25" stroke-width="16" stroke-linecap="round"/><line class="warp" x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#7df9ff" stroke-width="4" stroke-dasharray="10 8"/>`; });
+  REALMS.forEach((R,ri)=>{ if(!act(ri)) return; h+=`<polygon points="${pts(scaled(R,1.07))}" fill="#1b2152" stroke="#9fb4ff" stroke-width="3"/>`; });
   // portal links
   const P4=TERR.map((t,i)=>t.portal?i:-1).filter(i=>i>=0);
   h+=`<g id="plinks">`; P4.forEach(a=>P4.forEach(b=>{ if(a<b){ const A=TERR[a],B=TERR[b],mx=(A.cx+B.cx)/2,my=(A.cy+B.cy)/2-60; h+=`<path class="plink" data-a="${a}" data-b="${b}" d="M${A.cx} ${A.cy}Q${mx} ${my} ${B.cx} ${B.cy}"/>`; } })); h+=`</g>`;
   TERR.forEach((t,i)=>{ const R=REALMS[t.r];
-    h+=`<g class="cell" data-i="${i}"><path class="f" d="M${pts(t.poly)}Z" fill="#ccc"/><path class="ice" d="M${pts(t.poly)}Z" fill="url(#pIce)" style="display:none;pointer-events:none"/>`+
+    h+=`<g class="cell" data-i="${i}" ${act(t.r)?'':'style="display:none"'}><path class="f" d="M${pts(t.poly)}Z" fill="#ccc"/><path class="ice" d="M${pts(t.poly)}Z" fill="url(#pIce)" style="display:none;pointer-events:none"/>`+
        `<use href="#r-${R.g}" x="${t.cx-46}" y="${t.cy-30}" width="26" height="26" class="gl" style="pointer-events:none"/>`+
        `<text class="nm" x="${t.cx}" y="${t.cy-24}">${t.n}</text><g class="mk" transform="translate(${t.cx+22},${t.cy-12})"></g>`+
        `<g class="bd" style="transform-origin:${t.cx}px ${t.cy+8}px"><circle cx="${t.cx}" cy="${t.cy+8}" r="18"/><text x="${t.cx}" y="${t.cy+15.5}">0</text></g></g>`; });
-  REALMS.forEach((R,ri)=>{ const y=ri===0?R.cy+R.ry+26:R.cy-R.ry-14; h+=`<text class="realmLbl" x="${R.cx}" y="${y}" text-anchor="middle">${R.n.toUpperCase()} <tspan class="realmB" style="fill:#fff">+${R.b}</tspan></text>`; });
+  REALMS.forEach((R,ri)=>{ if(!act(ri)) return; const y=ri===0?R.cy+R.ry+26:R.cy-R.ry-14; h+=`<text class="realmLbl" x="${R.cx}" y="${y}" text-anchor="middle">${R.n.toUpperCase()} <tspan class="realmB" style="fill:#fff">+${R.b}</tspan></text>`; });
   h+=`<g id="wxG" style="pointer-events:none"></g><g id="arrowG"></g>`;
   svg.innerHTML=h;
   if(live){
@@ -1397,7 +1403,7 @@ function renderIntel(){
     g.innerHTML=`<ellipse class="wxHalo wx-${W.k}" cx="${R.cx}" cy="${R.cy}" rx="${R.rx*1.12}" ry="${R.ry*1.12}"/><text x="${R.cx+R.rx*.78}" y="${R.cy-R.ry*.62}" font-size="44" text-anchor="middle">${W.ic}</text>`; } }
   let h=S.wx?`<div class="card2 wxCard"><h3>${WEATHERS[S.wx.k].ic} WEATHER · ${REALMS[S.wx.r].n.toUpperCase()}</h3><p style="margin:4px 0 0"><b>${WEATHERS[S.wx.k].n}</b>: ${WEATHERS[S.wx.k].d}</p><p style="margin:2px 0 0;color:var(--ink2);font-size:13px">Changes every round.</p></div>`:'';
   h+=`<div class="card2"><h3>${ic('map')} REALM BONUS</h3>`;
-  REALMS.forEach((R,r)=>{ const o=realmOwner(r); h+=`<div class="rlm"><span class="sw"><svg><use href="#r-${R.g}"/></svg></span><span class="nm">${R.n}</span>${o>=0?`<span class="own" style="background:${pc(o)}" title="${esc(S.players[o].name)}"></span>`:''}<span class="bn">+${R.b}</span></div>`; });
+  REALMS.forEach((R,r)=>{ if(!actR(r)) return; const o=realmOwner(r); h+=`<div class="rlm"><span class="sw"><svg><use href="#r-${R.g}"/></svg></span><span class="nm">${R.n}</span>${o>=0?`<span class="own" style="background:${pc(o)}" title="${esc(S.players[o].name)}"></span>`:''}<span class="bn">+${R.b}</span></div>`; });
   h+=`<div class="rlm" style="color:var(--ink2);font-size:13px">${ic('portal')} Portals connect to ALL portals.</div></div>`;
   h+=`<div class="card2 log"><h3>${ic('scroll')} WAR REPORT</h3>${S.log.map(l=>`<p>${l}</p>`).join('')}</div>`;
   $('intel').innerHTML=h;
