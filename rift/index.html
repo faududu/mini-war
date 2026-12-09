@@ -281,6 +281,13 @@ input{font:inherit}
 
 @keyframes drain{from{width:100%}to{width:0}}
 
+/* v11: nome livre + personagem */
+.nameIn{width:100%;font:22px var(--disp);padding:10px 14px;border-radius:14px;border:3px solid rgba(29,35,64,.15);outline:none}
+.nameIn:focus{border-color:var(--pri)}
+.avGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.avGrid .av{font-size:30px;padding:6px 0;border-radius:12px;border:3px solid transparent;background:rgba(29,35,64,.06);cursor:pointer}
+.avGrid .av.on{border-color:var(--pri);background:#fff;transform:scale(1.08)}
+
 </style>
 </head>
 <body>
@@ -492,6 +499,11 @@ const BRIDGES=[];
   let best=null; REALMS[ra].t.forEach(i=>REALMS[rb].t.forEach(j=>{ const d=Math.hypot(TERR[i].cx-TERR[j].cx,TERR[i].cy-TERR[j].cy); if(!best||d<best[2]) best=[i,j,d]; }));
   link(best[0],best[1]); BRIDGES.push(best);
 });
+// v11: com 4+ jogadores o anel ganha uma 2ª ponte entre ilhas vizinhas = mais caminhos, ninguém fica isolado
+const XBR=[];
+[[6,1],[1,2],[2,3],[3,4],[4,5],[5,6]].forEach(([ra,rb])=>{ const m=BRIDGES.find(([i,j])=>TERR[i].r===ra&&TERR[j].r===rb); let best=null;
+  REALMS[ra].t.forEach(i=>REALMS[rb].t.forEach(j=>{ if(i===m[0]||j===m[1]) return; const d=Math.hypot(TERR[i].cx-TERR[j].cx,TERR[i].cy-TERR[j].cy); if(!best||d<best[2]) best=[i,j,d]; }));
+  if(best) XBR.push(best); });
 const TI=n=>TERR.findIndex(t=>t.n===n);
 
 /* ================= CARDS ================= */
@@ -516,32 +528,39 @@ const MISSIONS=[{k:'rr',r:[1,3,0]},{k:'rr',r:[2,5,0]},{k:'rr',r:[6,4,0]},{k:'rr'
 let S=null, MODE='local', ME=null, FX=[], muted=false;
 const SAVE_KEY='miniwar-rift-v10';
 const P=()=>S.players[S.cur];
+const AVS=['🦊','🐼','🐸','🦁','🐯','🐵','🐙','🦄','🐲','🤖','👽','👻','🧙','🥷','🦖','🐧','🦈','🐝','🦉','🐺'];
+const avP=i=>(S&&S.players[i]&&S.players[i].av)||'';
 const owned=p=>S.terr.filter(t=>t.o===p).length;
 const troopsOf=p=>S.terr.reduce((s,t)=>s+(t.o===p?t.t:0),0);
 const aliveN=()=>S.players.filter(p=>p.alive).length;
 const fz=i=>(S.terr[i].frz||0)>S.turnNo;
 const isPortal=i=>TERR[i].portal || (S.terr[i].rift||0)>S.turnNo;
-function nb(i){ const s=new Set(ADJ[i]); if(isPortal(i)) TERR.forEach((_,j)=>{ if(j!==i&&isPortal(j)) s.add(j); }); return s; }
+function nb(i){ const s=new Set(ADJ[i]); if(S&&S.xb) XBR.forEach(([a,b])=>{ if(a===i) s.add(b); if(b===i) s.add(a); }); if(isPortal(i)) TERR.forEach((_,j)=>{ if(j!==i&&isPortal(j)) s.add(j); }); return s; }
 const enemyOf=(i,p)=>S.terr[i].o!==p;
 function fx(k,a,b){ FX.push([k,a,b]); }
 function log(h){ S.log.unshift(h); S.log.length=Math.min(S.log.length,8); }
 const PN=p=>p<0?'<b style="--c:'+WILD+'">the Wild</b>':`<b style="--c:${pc(p)}">${esc(S.players[p].name)}</b>`;
 const TN=i=>`<b>${TERR[i].n}</b>`;
-const V=()=>MODE==='client'?(ME??S.cur):S.cur;
-const canAct=()=>MODE!=='client'||ME===S.cur;
+// quem controla cada lugar: local = todos · cliente = só o seu · host = só os lugares sem ninguém online (nunca o de outro jogador)
+const owns=seat=>MODE==='local'?true:MODE==='client'?(ME!==null&&ME===seat):(seat>=0&&!seatOnline(seat));
+const hostSeat=()=>S?S.players.findIndex((p,i)=>!seatOnline(i)):-1;
+const V=()=>MODE==='client'?(ME??S.cur):MODE==='host'?(owns(S.cur)?S.cur:(hostSeat()>=0?hostSeat():S.cur)):S.cur;
+const canAct=()=>owns(S.cur);
 
 function newGame(seats,cfg){
   const n=seats.length;
-  S={v:10,players:seats.map(s=>({name:s.name,f:s.f,xp:0,cd:0,cards:[],alive:true,mission:null,blocked:-1})),
+  S={v:11,players:seats.map(s=>({name:s.name,av:s.av||'',f:s.f,xp:0,cd:0,cards:[],alive:true,mission:null,blocked:-1})),
      cur:0,phase:'deploy',pool:0,turnNo:0,round:1,terr:TERR.map(()=>({o:-1,t:3})),moves:1,conq:0,leap:0,reroll:0,rampage:0,cry:0,cheat:0,
      sel:null,mode:null,B:null,ui:null,log:[],chUsed:[],chCount:0,cfg,left:cfg.min*60000,turnLeft:(cfg.turnSec||0)*1000,paused:false,
-     trades:0,evOrder:shuffle(EVENTS.map((e,i)=>e.t==='d'?i:-1).filter(i=>i>=0)),evPtr:0,bid:0,undo:[],killedBy:{},over:false};
+     trades:0,evOrder:shuffle(EVENTS.map((e,i)=>e.t==='d'?i:-1).filter(i=>i>=0)),evPtr:0,bid:0,undo:[],killedBy:{},over:false,xb:n>=4?1:0};
   const outer=shuffle(TERR.map((_,i)=>i).filter(i=>TERR[i].r!==0)), per=Math.floor(outer.length/n);
   outer.forEach((ti,k)=>{ if(k<per*n){ S.terr[ti].o=k%n; S.terr[ti].t=1; } else S.terr[ti].t=2; });
   S.terr.forEach((t,i)=>{ if(t.o<0) t.t=TERR[i].r===0?2:1; });
   const PAL=['#e53935','#1e6fff','#f2b400','#1fa463','#9b51e0','#ff4f9a','#00a3a3','#ff7a1a'], hx=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)), dist=(a,b)=>{ const x=hx(a),y=hx(b); return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]); };
   S.players.forEach((pl,i)=>{ const prev=S.players.slice(0,i).map(q=>q.col); const ok=c=>prev.every(q=>dist(q,c)>170)&&dist(c,'#a39a85')>90;
-    pl.col = ok(FAC[pl.f].col) ? FAC[pl.f].col : PAL.find(ok)||PAL[i]; });
+    // nunca 2 cores parecidas: se a da facção não serve, pega a da paleta MAIS LONGE de todas as já usadas
+    const far=c=>Math.min(dist(c,'#a39a85')*1.5,...prev.map(q=>dist(q,c)));
+    pl.col = ok(FAC[pl.f].col) ? FAC[pl.f].col : PAL.filter(c=>!prev.includes(c)).sort((x,y)=>far(y)-far(x))[0]; });
   const pool=shuffle(MISSIONS.map((_,i)=>i));
   S.players.forEach((pl,p)=>{ const m={...MISSIONS[pool[p%pool.length]]}; if(m.k==='kill'){ const o=S.players.map((_,i)=>i).filter(i=>i!==p); m.target=pick(o); } pl.mission=m; });
   S.cur=rnd(n); log(`The war begins! ${PN(S.cur)} plays first.`); startTurn();
@@ -698,6 +717,9 @@ function closeClash(){
   const B=S.B; if(!B) return;
   if(B.stage==='won'){ const A=S.terr[B.a], D=S.terr[B.d], v=clamp(B.mv,1,Math.min(3,A.t-1)); A.t-=v; D.t=v; fx('place',B.d); }
   if(B.rolls>0){ if(S.reroll>0) S.reroll--; if(S.rampage>0) S.rampage--; S.cry=0; }
+  // resultado do X1 pra TODO MUNDO (quem assistia não perde o final)
+  const dn=B.def<0?'The Wild':esc(S.players[B.def].name), an=esc(S.players[S.cur].name);
+  fx('toast', B.stage==='won'?`⚔ <b>${an}</b> conquered <b>${TERR[B.d].n}</b> from <b>${dn}</b>!`:`🛡 <b>${dn}</b> held <b>${TERR[B.d].n}</b> against <b>${an}</b>.`);
   S.B=null; S.sel=(S.sel!==null&&canAttackFrom(S.sel))?S.sel:null; checkWin();
 }
 
@@ -791,7 +813,9 @@ function playCard(idx){
 
 /* ================= EVENTS ================= */
 function strongestOther(p){ const o=S.players.map((_,i)=>i).filter(i=>i!==p&&S.players[i].alive).sort((a,b)=>troopsOf(b)-troopsOf(a)); return o[0]??p; }
-function startEvent(target){ const id=S.evOrder[S.evPtr++%S.evOrder.length]; S.ui={k:'event',id,target,so:strongestOther(target),pick:-1}; fx('event'); }
+function startEvent(target){ const id=S.evOrder[S.evPtr++%S.evOrder.length]; S.ui={k:'event',id,target,so:strongestOther(target),pick:-1}; fx('event');
+  // ninguém trava o jogo: 30 s sem escolher = escolha sorteada
+  const u0=S.ui; later(30000,()=>{ if(S.ui===u0&&u0.pick<0){ eventPick(rnd(EVENTS[id].o.length)); fx('toast','⏱ Time! A random choice was made.'); } }); }
 function strongestOf(p){ let b=-1; S.terr.forEach((t,i)=>{ if(t.o===p&&(b<0||t.t>S.terr[b].t)) b=i; }); return b; }
 function addTroops(p,n){ const i=strongestOf(p); if(i>=0){ S.terr[i].t+=n; fx('place',i); } }
 function loseTroops(p,n){ const i=strongestOf(p); if(i>=0){ S.terr[i].t=Math.max(1,S.terr[i].t-n); fx('hit',i); } }
@@ -1061,7 +1085,8 @@ const MG_INFO = {
   quiz:  {n:'BRAIN STRIKE', ic:'brain', d:'Answer right. Fast = double bonus.'},
   draw:  {n:'QUICK DRAW',   ic:'target', d:'Find the picture. First click wins.'},
   forge: {n:'WORD FORGE',   ic:'hammer', d:'Build the word, letter by letter.'},
-  rapid: {n:'RAPID FIRE',   ic:'bolt', d:'5 quick ones. Right or wrong?'}
+  rapid: {n:'RAPID FIRE',   ic:'bolt', d:'5 quick ones. Right or wrong?'},
+  type:  {n:'TYPE RACER', ic:'speak', d:'Type the sentence. First to finish wins!'}
 };
 
 /* ===== GERADOR ===== */
@@ -1123,12 +1148,17 @@ function rapidItem(TIER){
 }
 function makeRapid(TIER,n){ const items=[]; for(let i=0;i<(n||5);i++) items.push(rapidItem(TIER)); return {items,each:TIER===2?4:5,need:TIER===0?3:4}; }
 
+// v11: TYPE RACER — digitar uma frase CERTA do banco (maiúscula e pontuação não contam)
+const normT=s=>String(s).toLowerCase().replace(/[^a-z0-9' ]/g,'').replace(/\s+/g,' ').trim();
+function makeType(TIER){ const ok=CH_TF.filter(x=>x[1]&&x[0].length<=(TIER===0?32:TIER===1?40:48)); let it;
+  for(let t=0;t<60;t++){ it=pick(ok); if(!usedKey('t:'+it[0])) break; }
+  return {text:it[0],ans:it[0],left:Math.round(8+it[0].length*.55-TIER*2)}; }
 // sorteia o minigame do combate
 function makeMG(){
   S.chCount=(S.chCount||0)+1; const T=chTier();
-  const pool = T===0 ? ['quiz','quiz','draw','draw','forge','rapid'] : T===1 ? ['quiz','quiz','quiz','draw','forge','forge','rapid','rapid'] : ['quiz','quiz','quiz','forge','forge','rapid','rapid','draw'];
+  const pool = T===0 ? ['quiz','quiz','draw','draw','forge','rapid','type','type'] : T===1 ? ['quiz','quiz','quiz','draw','forge','forge','rapid','rapid','type','type'] : ['quiz','quiz','quiz','forge','forge','rapid','rapid','draw','type','type'];
   let type=pick(pool); if(type===S.lastMG && Math.random()<.7) type=pick(pool); S.lastMG=type;
-  const d = type==='quiz'?makeQuiz(T) : type==='draw'?makeDraw(T) : type==='forge'?makeForge(T) : makeRapid(T);
+  const d = type==='quiz'?makeQuiz(T) : type==='draw'?makeDraw(T) : type==='forge'?makeForge(T) : type==='type'?makeType(T) : makeRapid(T);
   const mg={type,tier:T,...d}; mg.dur = type==='rapid' ? mg.items.length*mg.each : mg.left;
   return mg;
 }
@@ -1144,7 +1174,7 @@ const H={
   mg:(d)=>mgAnswer(d.side,d),
   roll:()=>rollOnce(),
   rollEnd:()=>rollEnd(),
-  close:()=>closeClash(),
+  close:()=>{ if(S.B&&S.B.stage==='mg') return; closeClash(); },
   mv:(d)=>{ if(S.B&&S.B.stage==='won') S.B.mv=clamp(d.v,1,Math.min(3,S.terr[S.B.a].t-1)); },
   mvSet:(d)=>{ if(S.ui&&S.ui.k==='move') S.ui.v=clamp(d.v,1,S.terr[S.ui.a].t-1); },
   mvOk:()=>doMove(),
@@ -1156,12 +1186,20 @@ const H={
   undo:()=>{ if(S.phase==='deploy'&&S.undo.length){ const i=S.undo.pop(); S.terr[i].t--; S.pool++; } }
 };
 const TURN_ACTS=new Set(['click','next','power','card','trade','cancel','roll','rollEnd','close','mv','mvSet','mvOk','mvNo','undo']);
+// SÓ quem está na vez mexe. O host não manda no lugar de quem está online.
 function allowed(type,d,seat){
-  if(seat==='host') return true;
+  if(seat==='host'){
+    if(MODE!=='host'||type==='pause') return true;
+    if(TURN_ACTS.has(type)) return owns(S.cur);
+    if(type==='mg') return !!S.B && (d.side==='A'?S.B.devA:S.B.devD)==='host';
+    if(type==='ev') return !!S.ui&&S.ui.k==='event'&&owns(S.ui.target);
+    if(type==='enl') return !!S.ui&&S.ui.k==='enl'&&S.ui.dev==='host';
+    return false;
+  }
   if(TURN_ACTS.has(type)) return seat===S.cur;
-  if(type==='mg') return S.B && (d.side==='A'?S.B.devA:S.B.devD)==='c'+seat;
-  if(type==='ev') return S.ui&&S.ui.k==='event'&&(seat===S.ui.target||seat===S.cur);
-  if(type==='enl') return S.ui&&S.ui.k==='enl'&&seat===S.ui.seat;
+  if(type==='mg') return !!S.B && (d.side==='A'?S.B.devA:S.B.devD)==='c'+seat;
+  if(type==='ev') return !!S.ui&&S.ui.k==='event'&&seat===S.ui.target;
+  if(type==='enl') return !!S.ui&&S.ui.k==='enl'&&seat===S.ui.seat;
   return false;
 }
 function act(type,d={}){
@@ -1174,7 +1212,7 @@ function commit(){ if(!S) return; save(); const f=FX; FX=[]; if(MODE==='host') n
 function paint(f){ render(); (f||[]).forEach(runFx); }
 function later(ms,fn){ const s0=S; setTimeout(()=>{ if(!S||S!==s0) return; fn(); commit(); },ms); }
 function save(){ if(MODE==='client') return; try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
-function load(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); return s&&s.v===10&&!s.over?s:null; }catch(e){ return null; } }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); return s&&s.v===11&&!s.over?s:null; }catch(e){ return null; } }
 
 /* ================= MAP ================= */
 const NS='http://www.w3.org/2000/svg';
@@ -1183,7 +1221,7 @@ function buildMap(svg,live){
   const scaled=(R,k)=>R.isl.map(([x,y])=>[R.cx+(x-R.cx)*k,R.cy+(y-R.cy)*k]);
   let h=`<rect x="-200" y="-200" width="1800" height="1260" fill="url(#pSea)"/>`;
   REALMS.forEach(R=>{ h+=`<polygon points="${pts(scaled(R,1.09).map(([x,y])=>[x,y+12]))}" fill="#3f9fcc" opacity=".45"/>`; });
-  BRIDGES.forEach(([a,b])=>{ const A=TERR[a],B=TERR[b]; h+=`<line x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#8a5a2b" stroke-width="16" stroke-linecap="round"/><line x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#e2b77c" stroke-width="10" stroke-dasharray="5 5"/>`; });
+  (S&&S.xb?BRIDGES.concat(XBR):BRIDGES).forEach(([a,b])=>{ const A=TERR[a],B=TERR[b]; h+=`<line x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#8a5a2b" stroke-width="16" stroke-linecap="round"/><line x1="${A.cx}" y1="${A.cy}" x2="${B.cx}" y2="${B.cy}" stroke="#e2b77c" stroke-width="10" stroke-dasharray="5 5"/>`; });
   REALMS.forEach(R=>{ h+=`<polygon points="${pts(scaled(R,1.07))}" fill="#f7e6bd" stroke="#fffdf7" stroke-width="3"/>`; });
   // portal links
   const P4=TERR.map((t,i)=>t.portal?i:-1).filter(i=>i>=0);
@@ -1242,7 +1280,7 @@ function render(){
   // rail
   let r=''; S.players.forEach((p,i)=>{ const F=FAC[p.f], l=lvlOf(p.xp), cur=i===S.cur;
     r+=`<div class="seat ${cur?'cur':''} ${p.alive?'':'dead'}" style="--c:${pc(i)}"><div class="ring">${ringSVG(xpPct(p.xp),pc(i))}${badgeP(i)}<span class="lvl">LV${l}</span></div>
-      <div style="min-width:0"><div class="nm">${esc(p.name)}${MODE!=='local'&&seatOnline(i)?' <span style="color:var(--ok);font-size:12px">●</span>':''}</div><div class="fnm">${F.name}</div>
+      <div style="min-width:0"><div class="nm">${avP(i)} ${esc(p.name)}${MODE!=='local'&&seatOnline(i)?' <span style="color:var(--ok);font-size:12px">●</span>':''}</div><div class="fnm">${F.name}</div>
       <div class="st"><span title="lands">${ic('map')}${owned(i)}</span><span title="troops">${ic('shield')}${troopsOf(i)}</span>${p.cd>0?`<span title="power recharging">${ic('bolt')}${p.cd}</span>`:''}</div></div>
       <div class="cdots">${p.cards.map(()=>'<i></i>').join('')}</div>${cur&&S.cfg.turnSec?`<div class="tbar"><i id="tbar"></i></div>`:''}</div>`; });
   r+=`<button class="big b-ghost mBtn" onclick="openMission()">${ic('target')}<span><b style="font-size:19px">My mission</b><small>secret!</small></span></button>`;
@@ -1304,7 +1342,7 @@ function renderOverlay(){
   if(OVSIG) ovOff();
 }
 function sideBox(i,role,seat,win){ const t=S.terr[i], f=seat<0?-1:S.players[seat].f;
-  return `<div class="side ${role} ${win?'win':''}" style="--c:${pc(seat)}">${badgeP(seat)}<div><div class="who">${seat<0?'The Wild':esc(S.players[seat].name)}</div><div class="ter">${role==='a'?'from':'defends'} ${TERR[i].n}</div></div><div class="tr">${t.t}</div></div>`; }
+  return `<div class="side ${role} ${win?'win':''}" style="--c:${pc(seat)}">${badgeP(seat)}<div><div class="who">${seat<0?'The Wild':avP(seat)+' '+esc(S.players[seat].name)}</div><div class="ter">${role==='a'?'from':'defends'} ${TERR[i].n}</div></div><div class="tr">${t.t}</div></div>`; }
 const mySide=B=>{ const dev=MODE==='client'?'c'+ME:'host'; if(B.devA===dev) return 'A'; if(B.duel&&B.devD===dev) return 'D'; return null; };
 function renderClash(){
   const B=S.B, bo=B.bonus||{};
@@ -1346,6 +1384,7 @@ function spectHTML(B,msg){ const mg=B.mg, I=MG_INFO[mg.type], dis=o=>`<button cl
   let body='';
   if(mg.type==='quiz') body=`<div class="lbl" style="text-align:center">${mg.ck}</div><div class="mgQ">${mg.q}</div><div class="opts">${mg.opts.map(dis).join('')}</div>`;
   else if(mg.type==='draw') body=`<div class="mgQ">Find: <b style="font-size:36px;color:var(--pri)">${mg.word.toUpperCase()}</b></div><div class="tiles">${mg.tiles.map(e=>`<button class="tile" disabled>${e}</button>`).join('')}</div>`;
+  else if(mg.type==='type') body=`<div class="lbl" style="text-align:center">TYPE RACER</div><div class="mgQ">${esc(mg.text)}</div>`;
   else if(mg.type==='forge') body=`<div class="lbl" style="text-align:center">BUILD THE WORD · <span style="text-transform:none">(${esc(mg.hint)})</span></div><div class="forge">${mg.letters.map(l=>`<button class="ltr" disabled style="opacity:1">${l}</button>`).join('')}</div>`;
   else body=mg.items.map((it,k)=>`<div class="mgQ" style="font-size:18px;margin:6px 0">${k+1}. ${it.q} <span style="color:var(--ink2)">→ ${it.opts.map(esc).join(' / ')}</span></div>`).join('');
   return `<div class="mg"><div class="mgT">${ic(I.ic)} ${I.n}${B.duel?' · ⚔ DUEL':''}<span class="tier t${mg.tier||0}">LV${(mg.tier||0)+1}</span></div><div class="tbarB"><i style="animation:drain ${mg.dur}s linear forwards"></i></div>${body}<div class="flags" style="margin-top:12px"><span class="flag">${ic('eye')} ${msg}</span>${done}</div></div>`; }
@@ -1356,7 +1395,7 @@ function renderMove(){ const u=S.ui, me=canAct(), sig='M'+u.a+u.b+u.v; if(OVSIG=
    <div class="mover">${me?`<button class="ibtn" onclick="act('mvSet',{v:${u.v-1}})">${ic('minus')}</button>`:''}<div class="n">${u.v}</div>${me?`<button class="ibtn" onclick="act('mvSet',{v:${u.v+1}})">${ic('plus')}</button>`:''}</div>
    <div class="mrow">${me?`<button class="go light" onclick="act('mvNo')">${ic('x')} Cancel</button><button class="go hot" onclick="act('mvOk')">${ic('check')} Move</button>`:''}</div>`); }
 function renderEvent(){ const u=S.ui, e=EVENTS[u.id], pl=S.players[u.target], sig='E'+u.id+u.pick+(u.out||''); if(OVSIG===sig) return; OVSIG=sig;
-  const can=MODE!=='client'||ME===u.target||ME===S.cur, sub=s=>s.replace(/\{S\}/g,esc(S.players[u.so].name));
+  const can=owns(u.target), sub=s=>s.replace(/\{S\}/g,esc(S.players[u.so].name));
   ov(`<div class="evc" style="--c:${pc(u.target)}"><div class="lbl">WORLD EVENT · for ${esc(pl.name)}</div><div class="eic">${e.icon}</div><div class="mt" style="justify-content:center">${e.title}</div><p style="font-size:20px">${sub(e.q)}</p>
    ${e.o.map((o,k)=>`<button class="evOpt ${u.pick===k?'on':''}" ${can&&u.pick<0?`onclick="act('ev',{k:${k}})"`:'disabled'}>${String.fromCharCode(65+k)} · ${sub(o)}</button>`).join('')}
    ${u.out?`<div class="mgRes">${u.out}</div>`:''}<div class="say" style="margin:10px auto 0">🗣 "I choose ___ because…"</div></div>`); }
@@ -1382,7 +1421,7 @@ function openPower(){ const v=V(), pl=S.players[v], F=FAC[pl.f], l=lvlOf(pl.xp),
    <p style="color:var(--ink2)">Recharge: 2 turns. Level up: conquer lands and win minigames.</p>
    <div class="mrow"><button class="go light" onclick="closeLocal()">${ic('x')} Close</button>${ok?`<button class="go hot" onclick="closeLocal();act('power')">${ic('bolt')} USE IT</button>`:''}</div></div>`); }
 let MREV=false;
-function openMission(){ const v=V(), pl=S.players[v]; LOCAL='ms'; MREV=false; const draw=()=>{ const [a,b]=missionProg(v);
+function openMission(){ const v=V(), pl=S.players[v]; if(!owns(v)) return toast('🔒 Missions are secret: only the owner can see.'); LOCAL='ms'; MREV=false; const draw=()=>{ const [a,b]=missionProg(v);
   ov(`<div style="max-width:560px;text-align:center"><div class="mt" style="justify-content:center">${ic('target')} ${esc(pl.name)}'s secret mission</div>
    ${MREV?`<p style="font-size:22px">${missionText(pl.mission)}</p><div class="tbarB"><i style="width:${a/b*100}%;background:var(--ok)"></i></div><p>${a} / ${b}</p>`:`<p style="font-size:18px;color:var(--ink2)">Only ${esc(pl.name)} should look!</p>`}
    <div class="mrow"><button class="go light" onclick="closeLocal()">${ic('x')} Close</button><button class="go" id="mrv">${ic(MREV?'eyeoff':'eye')} ${MREV?'Hide':'Show'}</button></div></div>`); $('mrv').onclick=()=>{ MREV=!MREV; draw(); }; }; draw(); }
@@ -1434,6 +1473,16 @@ function mountMG(el,mg,onDone,bid){
         draw(); });
       body.querySelector('#bk').onclick=()=>{ built.pop(); draw(); }; };
     draw();
+  } else if(mg.type==='type'){
+    body.innerHTML=`<div class="lbl" style="text-align:center">TYPE IT! · capitals and dots don't matter</div><div class="mgQ typeT" id="tyT"></div><input id="tyIn" class="nameIn" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Start typing…" style="text-align:center;font-size:26px">`;
+    const T=normT(mg.text), tEl=body.querySelector('#tyT'), inp=body.querySelector('#tyIn');
+    // posição na frase original que corresponde a k letras "normalizadas"
+    const mapIdx=k=>{ for(let i=0;i<=mg.text.length;i++){ if(normT(mg.text.slice(0,i)).length>=k) return i; } return mg.text.length; };
+    const show=()=>{ const v=normT(inp.value); let k=0; while(k<v.length&&k<T.length&&v[k]===T[k]) k++; const bad=v.length>k, m=mapIdx(k);
+      tEl.innerHTML=`<span style="color:var(--ok)">${esc(mg.text.slice(0,m))}</span>${bad?`<span style="background:#ffd5d5;color:var(--bad)">${esc(mg.text.slice(m,m+1))}</span>`:''}${esc(mg.text.slice(m+(bad?1:0)))}`; };
+    show(); setTimeout(()=>inp.focus(),1300);
+    inp.oninput=()=>{ if(my.done) return; if(performance.now()<t0){ inp.value=''; return; } show(); if(normT(inp.value)===T){ inp.disabled=true; sfx.ok(); finish(true); } };
+    inp.onpaste=e=>e.preventDefault();
   } else if(mg.type==='rapid'){
     const n=mg.items.length;
     const drawR=()=>{ const it=mg.items[item]; body.innerHTML=`<div class="rprog">${mg.items.map((_,k)=>`<i class="${k<item?(my['r'+k]?'ok':'no'):k===item?'cur':''}"></i>`).join('')}</div>
@@ -1465,7 +1514,7 @@ function runFx([k,a,b]){
 }
 function popB(i){ const el=cellEl(i); if(!el) return; const b=el.querySelector('.bd'); b.classList.remove('pop'); void b.getBBox(); b.classList.add('pop'); }
 function shakeC(i){ const el=i!=null&&cellEl(i); if(!el) return; el.classList.remove('shake'); void el.getBBox(); el.classList.add('shake'); }
-function banner(){ if(!S) return; const p=P(); const d=document.createElement('div'); d.className='banner'; d.style.setProperty('--c',pc(S.cur)); d.innerHTML=`<div>${badgeP(S.cur)} ${esc(p.name)}'s turn</div>`; document.body.appendChild(d); setTimeout(()=>d.remove(),1900); }
+function banner(){ if(!S) return; const p=P(); const d=document.createElement('div'); d.className='banner'; d.style.setProperty('--c',pc(S.cur)); d.innerHTML=`<div>${badgeP(S.cur)} <span style="font-size:60px;line-height:1">${avP(S.cur)}</span> ${esc(p.name)}'s turn</div>`; document.body.appendChild(d); setTimeout(()=>d.remove(),1900); }
 const cv=$('fx'), cx=cv.getContext('2d'); let parts=[], fxOn=false;
 function sizeCv(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); } addEventListener('resize',sizeCv); sizeCv();
 function burst(i,col,n){ if(i==null||!$('game').classList.contains('on')) return; const [x,y]=terrXY(i); for(let k=0;k<n;k++){ const a=Math.random()*6.28, s=2+Math.random()*6; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,l:40+rnd(25),c:Math.random()<.3?'#fff':col,r:3+Math.random()*4}); } runP(); }
@@ -1492,9 +1541,9 @@ const sfx={
 };
 
 /* ================= LOBBY ================= */
-let PL=['Fábio','Gabriel','Matheus'], ASG={}, SELP=0, CFG={min:60,turnSec:90,hard:false};
-try{ const s=JSON.parse(localStorage.getItem('miniwar-rift-setup')); if(s){ PL=s.PL||PL; ASG=s.ASG||{}; CFG={...CFG,...(s.CFG||{})}; } }catch(e){}
-const saveSetup=()=>{ try{ localStorage.setItem('miniwar-rift-setup',JSON.stringify({PL,ASG,CFG})); }catch(e){} };
+let PL=['Fábio','Gabriel','Matheus'], ASG={}, AV={}, MYAV=null, SELP=0, CFG={min:60,turnSec:90,hard:false};
+try{ const s=JSON.parse(localStorage.getItem('miniwar-rift-setup')); if(s){ PL=s.PL||PL; ASG=s.ASG||{}; AV=s.AV||{}; CFG={...CFG,...(s.CFG||{})}; } }catch(e){}
+const saveSetup=()=>{ try{ localStorage.setItem('miniwar-rift-setup',JSON.stringify({PL,ASG,AV,CFG})); }catch(e){} };
 function show(id){ ['title','lobby','game'].forEach(s=>$(s).classList.toggle('on',s===id)); }
 function toTitle(){ show('title'); ovOff(); $('bCont').style.display=load()?'':'none'; if(MODE==='host'||MODE==='client'){} }
 function toLobby(){ if(MODE==='client') return; ovOff(); S=null; try{ localStorage.removeItem(SAVE_KEY); }catch(e){} show('lobby'); renderLobby(); if(MODE==='host') netState([]); }
@@ -1502,18 +1551,25 @@ function renderLobby(){
   const isC=MODE==='client', L=isC?(LOBBY||{PL:[],ASG:{},CFG}):{PL,ASG,CFG}, on=onlineNames();
   $('roomBox').innerHTML=MODE==='local'?'':`<span class="lbl">ROOM</span><span class="code">${ROOM}</span>${isC?'':`<button class="sbtn" onclick="copyLink()">${ic('link')} Copy link</button>`}<span class="chip" style="font-size:14px">${ic('wifi')} ${netOK?'online':'connecting…'}</span>`;
   let pl='';
-  if(isC){ pl=`<div class="lbl">WHO ARE YOU?</div>`+L.PL.map(n=>{ const f=L.ASG[n]; const mine=n===MYNAME; return `<div class="pl ${mine?'sel':''}" onclick="claimName('${esc(n).replace(/'/g,"\\'")}')">${f!=null?badge(f,'width:38px;height:38px'):`<div class="badge" style="--c:#ccc;width:38px;height:38px"></div>`}<span style="font:20px var(--disp);flex:1">${esc(n)}</span><span class="dot ${on.includes(n)?'on':''}"></span></div>`; }).join('');
+  if(isC){ const LAV=L.AV||{};
+    if(!MYNAME){ if(!MYAV) MYAV=pick(AVS); const av=MYAV;
+      pl=`<div class="lbl">YOUR NAME</div><input id="myName" class="nameIn" maxlength="12" placeholder="Type your name" autocomplete="off"><div class="lbl" style="margin-top:12px">YOUR CHARACTER</div><div class="avGrid">${AVS.map(a=>`<button class="av ${a===av?'on':''}" data-av="${a}">${a}</button>`).join('')}</div><button class="big b-pri" id="bMe" style="margin-top:12px"><span><b>${av} I'm in!</b></span></button>`;
+    } else pl=`<div class="lbl">PLAYERS</div>`+L.PL.map(n=>{ const f=L.ASG[n]; const mine=n===MYNAME; return `<div class="pl ${mine?'sel':''}">${f!=null?badge(f,'width:38px;height:38px'):`<div class="badge" style="--c:#ccc;width:38px;height:38px"></div>`}<span style="font-size:26px">${LAV[n]||''}</span><span style="font:20px var(--disp);flex:1">${esc(n)}${mine?' (you)':''}</span><span class="dot ${on.includes(n)?'on':''}"></span></div>`; }).join('');
     $('setBox').innerHTML=''; $('bStart').style.display='none'; $('addPl').style.display=$('rndPl').style.display='none';
-    $('lbWait').innerHTML=MYNAME?`You are <b>${esc(MYNAME)}</b>. Pick your faction →<br>The host will start the war.`:'Click your name.';
+    $('lbWait').innerHTML=MYNAME?(L.PL.includes(MYNAME)?`You are <b>${LAV[MYNAME]||''} ${esc(MYNAME)}</b>. Pick your faction →<br>The host will start the war.`:'Joining…'):'Type your name and pick a character.';
   } else {
-    pl=`<div class="lbl">PLAYERS · click one, then a faction</div>`+PL.map((n,i)=>{ const f=ASG[n]; return `<div class="pl ${i===SELP?'sel':''}" data-i="${i}">${f!=null?badge(f,'width:38px;height:38px'):`<div class="badge" style="--c:#ddd;width:38px;height:38px"></div>`}<input value="${esc(n)}" data-i="${i}" maxlength="12">${MODE==='host'?`<span class="dot ${on.includes(n)?'on':''}" title="online"></span>`:''}<button class="rm" data-rm="${i}">${ic('x')}</button></div>`; }).join('');
+    pl=`<div class="lbl">PLAYERS · click one, then a faction</div>`+PL.map((n,i)=>{ const f=ASG[n]; return `<div class="pl ${i===SELP?'sel':''}" data-i="${i}">${f!=null?badge(f,'width:38px;height:38px'):`<div class="badge" style="--c:#ddd;width:38px;height:38px"></div>`}${AV[n]?`<span style="font-size:26px">${AV[n]}</span>`:''}<input value="${esc(n)}" data-i="${i}" maxlength="12">${MODE==='host'?`<span class="dot ${on.includes(n)?'on':''}" title="online"></span>`:''}<button class="rm" data-rm="${i}">${ic('x')}</button></div>`; }).join('');
     const seg=(k,vals,lab)=>`<div class="lbl">${lab}</div><div class="seg">${vals.map(([v,t])=>`<button class="${CFG[k]===v?'on':''}" data-k="${k}" data-v='${JSON.stringify(v)}'>${t}</button>`).join('')}</div>`;
     $('setBox').innerHTML=seg('min',[[30,'30m'],[45,'45m'],[60,'60m'],[80,'80m'],[100,'100m']],'WAR LENGTH')+seg('turnSec',[[0,'Off'],[60,'60s'],[90,'90s'],[120,'2m']],'TURN TIMER')+seg('hard',[[false,'Normal'],[true,'Hard']],'ENGLISH');
     $('setBox').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ CFG[b.dataset.k]=JSON.parse(b.dataset.v); saveSetup(); renderLobby(); bcastLobby(); });
     const ready=PL.filter(n=>ASG[n]!=null).length; $('bStart').style.display=''; $('bStart').disabled=ready<2; $('addPl').style.display=$('rndPl').style.display='';
-    $('lbWait').innerHTML=ready<2?'Pick factions for at least 2 players.':MODE==='host'?`Send the link to the players. ${on.length} online.`:'';
+    $('lbWait').innerHTML=MODE==='host'?`📎 Copy the link and send it. Players type their OWN name.<br>Playing too? Click <b>Add</b> for yourself.<br>${on.length} online${ready<2?' · need 2 players with a faction':''}.`:ready<2?'Pick factions for at least 2 players.':'';
   }
   $('plList').innerHTML=pl;
+  if(isC&&!MYNAME){ const inp=$('myName'); if(inp){ inp.value=renderLobby.typed||''; inp.oninput=()=>{ renderLobby.typed=inp.value; }; setTimeout(()=>{ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); },0); }
+    $('plList').querySelectorAll('.av').forEach(b=>b.onclick=()=>{ MYAV=b.dataset.av; sfx.sel(); renderLobby(); });
+    const go=()=>{ const n=(renderLobby.typed||'').trim().replace(/[<>"'`]/g,'').slice(0,12); if(!n) return toast('Type your name!'); if(L.PL.includes(n)&&on.includes(n)) return toast('That name is taken. Try another!'); claimName(n); };
+    $('bMe').onclick=go; if(inp) inp.onkeydown=e=>{ if(e.key==='Enter') go(); }; }
   if(!isC){
     $('plList').querySelectorAll('.pl').forEach(d=>d.onclick=e=>{ if(e.target.closest('.rm')) return; SELP=+d.dataset.i; renderLobby(); });
     $('plList').querySelectorAll('input').forEach(inp=>{ inp.onchange=()=>{ const i=+inp.dataset.i, old=PL[i], nw=inp.value.trim().slice(0,12)||old; if(PL.includes(nw)&&nw!==old) return renderLobby(); PL[i]=nw; if(ASG[old]!=null){ ASG[nw]=ASG[old]; delete ASG[old]; } saveSetup(); renderLobby(); bcastLobby(); }; inp.onfocus=()=>{ SELP=+inp.dataset.i; }; });
@@ -1529,8 +1585,8 @@ function renderLobby(){
     const nx=PL.findIndex(x=>ASG[x]==null); if(nx>=0) SELP=nx; saveSetup(); renderLobby(); bcastLobby(); });
 }
 function startWar(){
-  const seats=PL.filter(n=>ASG[n]!=null).map(n=>({name:n,f:ASG[n]})); if(seats.length<2) return;
-  newGame(shuffle(seats),{...CFG}); enterGame(); commit();
+  const seats=PL.filter(n=>ASG[n]!=null).map((n,k)=>({name:n,f:ASG[n],av:AV[n]||AVS[k%AVS.length]})); if(seats.length<2) return;
+  newGame(shuffle(seats),{...CFG}); if(MODE==='host') S.room=ROOM; enterGame(); commit();
 }
 function enterGame(){ show('game'); ovOff(); LOCAL=null; buildMap($('map'),true); }
 
@@ -1546,7 +1602,7 @@ function netStart(){ loadMqtt(()=>{ BROKERS.forEach(u=>{ let c; try{ c=mqtt.conn
   CLs.push(c); }); }); }
 function pub(top,m,retain){ const s=JSON.stringify(m); CLs.forEach(c=>{ if(c.connected) try{ c.publish(TP+ROOM+top,s,{qos:0,retain:!!retain}); }catch(e){} }); }
 function netSend(m){ m.cid=CID; m.mid=++MSGN; pub('/up',m); }
-const lobbyObj=()=>({PL,ASG,CFG,on:onlineNames()});
+const lobbyObj=()=>({PL,ASG,AV,CFG,on:onlineNames()});
 function netState(f){ if(MODE!=='host') return; pub('/down',{hs:HS,seq:++NSEQ,L:lobbyObj(),S:S?{...S,chUsed:0}:null,fx:f||[]},true); }
 function bcastLobby(){ if(MODE==='host') netState([]); }
 function onlineNames(){ const now=Date.now(); return [...new Set(Object.values(ONL).filter(o=>now-o.last<12000&&o.name).map(o=>o.name))]; }
@@ -1555,6 +1611,9 @@ function onHostMsg(m){
   if(!m.cid) return; const key=m.cid+':'+m.mid; if(SEEN.has(key)) return; SEEN.add(key); if(SEEN.size>5000) SEEN=new Set();
   const was=onlineNames().join();
   ONL[m.cid]={name:m.name||ONL[m.cid]?.name,last:Date.now()};
+  if(m.t==='join'&&m.name&&!S){ const n=String(m.name).replace(/[<>"'`]/g,'').slice(0,12); let ch=false;
+    if(n&&!PL.includes(n)&&PL.length<5){ PL.push(n); ch=true; } if(n&&PL.includes(n)&&m.av&&AVS.includes(m.av)&&AV[n]!==m.av){ AV[n]=m.av; ch=true; }
+    if(ch){ saveSetup(); renderLobby(); netState([]); } }
   if(m.t==='pick'&&!S&&PL.includes(m.name)){ const f=+m.f, o=Object.keys(ASG).find(n=>ASG[n]===f&&PL.includes(n)); if(!o||o===m.name){ ASG[m.name]=f; saveSetup(); renderLobby(); } netState([]); return; }
   if(m.t==='act'&&S){ const seat=S.players.findIndex(p=>p.name===m.name); if(seat<0) return; if(!S.over||m.type==='pause') { if(H[m.type]&&allowed(m.type,m.d||{},seat)){ H[m.type](m.d||{}); commit(); } } return; }
   if(onlineNames().join()!==was){ if(!S) renderLobby(); else render(); netState([]); }
@@ -1566,7 +1625,7 @@ function onClientMsg(m){
   const fresh=!S||!$('game').classList.contains('on'); S=m.S; ME=S.players.findIndex(p=>p.name===MYNAME); if(ME<0) ME=null;
   if(fresh) enterGame(); paint(m.fx);
 }
-function claimName(n){ MYNAME=n; try{ sessionStorage.setItem('mwr-name-'+ROOM,n); }catch(e){} netSend({t:'hb',name:n}); renderLobby(); }
+function claimName(n){ MYNAME=n; MYAV=MYAV||AVS[0]; try{ sessionStorage.setItem('mwr-name-'+ROOM,n); sessionStorage.setItem('mwr-av-'+ROOM,MYAV); }catch(e){} netSend({t:'join',name:n,av:MYAV}); renderLobby(); }
 function renderNet(){ const el=$('netChip'); if(!el) return; el.innerHTML=MODE==='local'?'':`<span class="chip">${ic('wifi')} ${ROOM} · ${netOK?(MODE==='host'?onlineNames().length+' online':'connected'):'connecting…'}</span>`; if($('lobby').classList.contains('on')) renderLobby(); }
 function copyLink(){ const link=location.origin+location.pathname+'?room='+ROOM; (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast('Link copied! Send it to the players.'),()=>prompt('Copy this link:',link)); }
 function genCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from({length:4},()=>A[rnd(A.length)]).join(''); }
@@ -1581,15 +1640,18 @@ function hostTick(){ let lastT=performance.now(), acc=0;
     renderClock(); acc+=dt; if(acc>2000){ acc=0; save(); if(MODE==='host') pub('/down',{t:'tick',left:S.left,turnLeft:S.turnLeft}); }
   },250); }
 $('bLocal').onclick=()=>{ sfx.click(); MODE='local'; show('lobby'); renderLobby(); };
-$('bHost').onclick=()=>{ sfx.click(); MODE='host'; ROOM=genCode(); show('lobby'); renderLobby(); netStart(); setInterval(()=>{ const s=onlineNames().join(); if(s!==renderNet.s){ renderNet.s=s; if(!S) renderLobby(); else render(); netState([]); } },3000); };
+function hostNet(){ try{ localStorage.setItem('mwr-host-room',ROOM); }catch(e){} netStart(); setInterval(()=>{ const s=onlineNames().join(); if(s!==renderNet.s){ renderNet.s=s; if(!S) renderLobby(); else render(); netState([]); } },3000); }
+$('bHost').onclick=()=>{ sfx.click(); MODE='host'; ROOM=genCode(); PL=[]; ASG={}; AV={}; SELP=0; show('lobby'); renderLobby(); hostNet(); };
 $('bJoin').onclick=()=>{ const c=$('joinCode').value.trim().toUpperCase(); if(c.length!==4) return toast('Type the 4-letter code.'); joinRoom(c); };
-$('bCont').onclick=()=>{ const s=load(); if(!s) return; MODE='local'; S=s; S.paused=false; enterGame(); commit(); };
+$('bCont').onclick=()=>{ const s=load(); if(!s) return; S=s; S.paused=false;
+  if(s.room){ MODE='host'; ROOM=s.room; hostNet(); toast('Same room: <b>'+ROOM+'</b> · players just refresh their page.'); } else MODE='local';
+  enterGame(); commit(); };
 $('lbBack').onclick=()=>toTitle();
 $('addPl').onclick=()=>{ if(PL.length>=5) return toast('Max 5 players.'); let k=PL.length+1, n='Player '+k; while(PL.includes(n)) n='Player '+(++k); PL.push(n); SELP=PL.length-1; saveSetup(); renderLobby(); bcastLobby(); };
 $('rndPl').onclick=()=>{ const picks=shuffle(FAC.map((_,i)=>i)); ASG={}; PL.forEach((n,i)=>ASG[n]=picks[i]); saveSetup(); renderLobby(); bcastLobby(); sfx.card(); };
 $('bStart').onclick=()=>startWar();
 $('bPause').onclick=()=>act('pause'); $('bMute').onclick=()=>{ muted=!muted; render(); }; $('bHelp').onclick=openHelp; $('bMenu').onclick=openMenu;
-function joinRoom(code){ MODE='client'; ROOM=code; try{ MYNAME=sessionStorage.getItem('mwr-name-'+ROOM)||null; }catch(e){} show('lobby'); renderLobby(); netStart(); setInterval(()=>{ if(MYNAME) netSend({t:'hb',name:MYNAME}); },4000); }
+function joinRoom(code){ MODE='client'; ROOM=code; try{ MYNAME=sessionStorage.getItem('mwr-name-'+ROOM)||null; MYAV=sessionStorage.getItem('mwr-av-'+ROOM)||null; }catch(e){} show('lobby'); renderLobby(); netStart(); setInterval(()=>{ if(MYNAME) netSend({t:'join',name:MYNAME,av:MYAV}); },4000); }
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; const k=e.key.toLowerCase();
   if(k==='escape'){ if(LOCAL) return closeLocal(); if(S&&S.mode) return act('cancel'); }
   if(!S||!$('game').classList.contains('on')) return;
