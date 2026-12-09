@@ -1120,6 +1120,7 @@ const EVENTS = [
    GEOMETRY
    ========================================================= */
 
+
 /* ===== RIFT: novos bancos (minigames) ===== */
 // TRUE / FALSE — gramática que brasileiro erra (RAPID FIRE)
 const CH_TF = [
@@ -1163,7 +1164,7 @@ const MG_INFO = {
 };
 
 /* ===== GERADOR ===== */
-function chTier(){ const n=(S.chCount||0)+(S.cfg.hard?8:0); return n<6?0 : n<14?1 : 2; }
+function chTier(){ const n=(S.chCount||0)+(S.cfg.hard?8:0); return n<3?0 : n<8?1 : 2; } // v11: sobe de nível mais cedo (antes 6/14) — ele: 'não deixa muito fácil'
 function usedKey(k){ if(!S.chUsed) S.chUsed=[]; if(S.chUsed.length>4000) S.chUsed=[]; if(S.chUsed.includes(k)) return true; S.chUsed.push(k); return false; }
 const three=(ans,pool)=>shuffle([ans,...shuffle([...new Set(pool.filter(x=>x!==ans))]).slice(0,2)]);
 
@@ -1235,6 +1236,32 @@ function makeMG(){
   const mg={type,tier:T,...d}; mg.dur = type==='rapid' ? mg.items.length*mg.each : mg.left;
   return mg;
 }
+
+/* ===== v11 (09/12): +PERGUNTAS NOVAS pra não repetir (todas entram no sorteio sem repetição) ===== */
+CH_TF.push(
+ ["We were playing when the alarm rang.",1],["We was playing when the alarm rang.",0],["The army has arrived.",1],["The army have arrived yesterday.",0],
+ ["She can't swim, can she?",1],["She can't swim, can't she?",0],["I'd rather fight than run.",1],["I'd rather to fight than run.",0],
+ ["My brother is taller than me.",1],["My brother is more tall than me.",0],["Neither of them knows the answer.",1],["Neither of them know nothing.",0],
+ ["The planet was discovered in 1990.",1],["The planet was discover in 1990.",0],["If it rains, we will stay inside.",1],["If it will rain, we stay inside.",0],
+ ["He has already finished his mission.",1],["He has already finish his mission.",0],["How much water do we have?",1],["How many water do we have?",0],
+ ["I'm used to waking up early.",1],["I'm used to wake up early.",0],["This is the best game I've ever played.",1],["This is the better game I ever played.",0],
+ ["She made me laugh.",1],["She made me to laugh.",0],["We have been fighting for hours.",1],["We are fighting since hours.",0],
+ ["Each soldier has a sword.",1],["Each soldiers have a sword.",0],["I didn't see anything.",1],["I didn't see nothing.",0],
+ ["The spaceship is faster than light.",1],["The spaceship is more faster than light.",0],["Let's attack before they wake up.",1],["Let's to attack before they wake up.",0],
+ ["You should have told me.",1],["You should have tell me.",0],["There aren't any troops left.",1],["There isn't any troops left.",0],
+ ["Who won the battle?",1],["Who did win the battle?",0],["It's the third time I've lost.",1],["It's the third time I lose.",0],
+ ["The aliens, who came from Mars, were friendly.",1],["The aliens, which came from Mars, was friendly.",0],["I enjoy playing with my brothers.",1],["I enjoy to play with my brothers.",0],
+ ["He's been to the Moon twice.",1],["He's gone to the Moon twice and came back.",0],["Don't forget to save the game.",1],["Don't forget saving the game tomorrow.",0]);
+CH_PAST.push(['steal','stole'],['hide','hid'],['shoot','shot'],['freeze','froze'],['bite','bit'],['shake','shook'],['lead','led'],['bring','brought'],['teach','taught'],['seek','sought'],['swear','swore'],['forgive','forgave'],['spread','spread'],['bleed','bled'],['sting','stung'],['dig','dug']);
+CH_PP.push(['steal','stolen'],['hide','hidden'],['freeze','frozen'],['bite','bitten'],['shake','shaken'],['forget','forgotten'],['ride','ridden'],['rise','risen'],['wake','woken'],['swim','swum'],['drink','drunk'],['ring','rung'],['tear','torn'],['wear','worn'],['forgive','forgiven']);
+CH_OPP.push(['ancient','modern'],['generous','selfish'],['victory','defeat'],['arrive','depart'],['empty','full'],['loud','quiet'],['shallow','deep'],['rough','smooth'],['accept','refuse'],['innocent','guilty'],['rare','common'],['wide','narrow']);
+CH_PT.push(['planeta','planet'],['estrela','star'],['nave','spaceship'],['lua','moon'],['foguete','rocket'],['armadilha','trap'],['tesouro','treasure'],['ferramenta','tool'],['vizinho','neighbor'],['conselho','advice'],['ameaça','threat'],['fronteira','border'],['emboscada','ambush'],['tropas','troops'],['escudo de energia','force field'],['galáxia','galaxy'],['vitória','victory'],['derrota','defeat'],['arma','weapon'],['fugir','escape']);
+CH_HIST.push(['Who was the first person on the Moon?',['Neil Armstrong','Yuri Gagarin','Buzz Lightyear']],['The first person in space was from...',['Russia','USA','China']],['Which planet is the "Red Planet"?',['Mars','Venus','Jupiter']],['The biggest planet in our Solar System is...',['Jupiter','Saturn','Earth']],['The Great Wall is in...',['China','Japan','India']],['Who painted the Mona Lisa?',['Leonardo da Vinci','Picasso','Van Gogh']],['Brazil became independent in...',['1822','1500','1889']],['The Titanic sank in...',['1912','1812','1955']],['The Pyramids are in...',['Egypt','Mexico','Greece']],['Which planet has big rings?',['Saturn','Mars','Mercury']]);
+CH_RID.push(['What has a face and two hands but no arms?',['a clock','a robot','a king']],['What gets wetter the more it dries?',['a towel','the sea','a cloud']],['What can you catch but not throw?',['a cold','a ball','a fish']],['What has many teeth but can\'t bite?',['a comb','a shark','a dragon']],['What goes up but never comes down?',['your age','a rocket','a bird']],['The more there is, the less you see. What is it?',['darkness','fog','water']]);
+CH_IDI.push(['It costs an arm and a leg.','It\'s very expensive.'],['Let\'s call it a day.','Let\'s stop for today.'],['I\'m all ears.','I\'m listening.'],['Once in a blue moon.','Very rarely.'],['Under the weather.','A little sick.'],['Spill the beans.','Tell the secret.'],['The ball is in your court.','It\'s your decision.'],['Bite the bullet.','Do the hard thing.']);
+CH_PHR.push(['turn down','refuse'],['back up','support'],['set off','start a trip'],['come up with','create an idea'],['get away with','escape punishment'],['look up to','admire'],['take over','get control'],['blow up','explode']);
+CH_FIX.push(['I am agree with you.','I agree with you.'],['She have two brothers.','She has two brothers.'],['We didn\'t went home.','We didn\'t go home.'],['He is more strong than me.','He is stronger than me.'],['I want that you come.','I want you to come.'],['They is my friends.','They are my friends.'],['I lost my keys yesterday night.','I lost my keys last night.'],['Explain me the rules.','Explain the rules to me.']);
+CH_CAP.push(['Canada','Ottawa'],['Australia','Canberra'],['Portugal','Lisbon'],['England','London'],['South Korea','Seoul'],['Chile','Santiago'],['Greece','Athens'],['Turkey','Ankara'],['India','New Delhi'],['Colombia','Bogotá']);
 
 /* ================= ACTIONS (host-authoritative) ================= */
 const H={
