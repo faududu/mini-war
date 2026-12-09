@@ -1674,7 +1674,7 @@ let PL=['Fábio','Gabriel','Matheus'], ASG={}, AV={}, MYAV=null, SELP=0, CFG={mi
 try{ const s=JSON.parse(localStorage.getItem('miniwar-rift-setup')); if(s){ PL=s.PL||PL; ASG=s.ASG||{}; AV=s.AV||{}; CFG={...CFG,...(s.CFG||{})}; } }catch(e){}
 const saveSetup=()=>{ try{ localStorage.setItem('miniwar-rift-setup',JSON.stringify({PL,ASG,AV,CFG})); }catch(e){} };
 function show(id){ ['title','lobby','game'].forEach(s=>$(s).classList.toggle('on',s===id)); }
-function toTitle(){ show('title'); ovOff(); $('bCont').style.display=load()?'':'none'; if(MODE==='host'||MODE==='client'){} }
+function toTitle(){ show('title'); ovOff(); if(MODE!=='local') S=null; $('bCont').style.display=load()?'':'none'; if(MODE==='host'||MODE==='client'){} }
 function toLobby(){ if(MODE==='client') return; ovOff(); S=null; try{ localStorage.removeItem(SAVE_KEY); }catch(e){} show('lobby'); renderLobby(); if(MODE==='host') netState([]); }
 function renderLobby(){
   const isC=MODE==='client', L=isC?(LOBBY||{PL:[],ASG:{},CFG}):{PL,ASG,CFG}, on=onlineNames();
@@ -1685,7 +1685,7 @@ function renderLobby(){
       pl=`<div class="lbl">YOUR NAME</div><input id="myName" class="nameIn" maxlength="12" placeholder="Type your name" autocomplete="off"><div class="lbl" style="margin-top:12px">YOUR CHARACTER</div><div class="avGrid">${AVS.map(a=>`<button class="av ${a===av?'on':''}" data-av="${a}">${a}</button>`).join('')}</div><button class="big b-pri" id="bMe" style="margin-top:12px"><span><b>${av} I'm in!</b></span></button>`;
     } else pl=`<div class="lbl">PLAYERS</div>`+L.PL.map(n=>{ const f=L.ASG[n]; const mine=n===MYNAME; return `<div class="pl ${mine?'sel':''}">${f!=null?badge(f,'width:38px;height:38px'):`<div class="badge" style="--c:#ccc;width:38px;height:38px"></div>`}<span style="font-size:26px">${LAV[n]||''}</span><span style="font:20px var(--disp);flex:1">${esc(n)}${mine?' (you)':''}</span><span class="dot ${on.includes(n)?'on':''}"></span></div>`; }).join('');
     $('setBox').innerHTML=''; $('bStart').style.display='none'; $('addPl').style.display=$('rndPl').style.display='none';
-    $('lbWait').innerHTML=MYNAME?(L.PL.includes(MYNAME)?`You are <b>${LAV[MYNAME]||''} ${esc(MYNAME)}</b>. Pick your faction →<br>The host will start the war.`:'Joining…'):'Type your name and pick a character.';
+    $('lbWait').innerHTML=MYNAME?(L.PL.includes(MYNAME)?`You are <b>${LAV[MYNAME]||''} ${esc(MYNAME)}</b>. Pick your faction →<br>The host will start the war.`:`Joining… <br><button class="sbtn" onclick="MYNAME=null;try{sessionStorage.removeItem('mwr-name-'+ROOM)}catch(e){};renderLobby()">Change name</button>`):'Type your name and pick a character.';
   } else {
     pl=`<div class="lbl">PLAYERS · click one, then a faction</div>`+PL.map((n,i)=>{ const f=ASG[n]; return `<div class="pl ${i===SELP?'sel':''}" data-i="${i}">${f!=null?badge(f,'width:38px;height:38px'):`<div class="badge" style="--c:#ddd;width:38px;height:38px"></div>`}${AV[n]?`<span style="font-size:26px">${AV[n]}</span>`:''}<input value="${esc(n)}" data-i="${i}" maxlength="12">${MODE==='host'?`<span class="dot ${on.includes(n)?'on':''}" title="online"></span>`:''}<button class="rm" data-rm="${i}">${ic('x')}</button></div>`; }).join('');
     const seg=(k,vals,lab)=>`<div class="lbl">${lab}</div><div class="seg">${vals.map(([v,t])=>`<button class="${CFG[k]===v?'on':''}" data-k="${k}" data-v='${JSON.stringify(v)}'>${t}</button>`).join('')}</div>`;
@@ -1743,11 +1743,11 @@ function onHostMsg(m){
   if(!m.cid) return; const key=m.cid+':'+m.mid; if(SEEN.has(key)) return; SEEN.add(key); if(SEEN.size>5000) SEEN=new Set();
   const was=onlineNames().join();
   ONL[m.cid]={name:m.name||ONL[m.cid]?.name,last:Date.now()};
-  if(m.t==='join'&&m.name&&!S){ const n=String(m.name).replace(/[<>"'`]/g,'').slice(0,12); let ch=false;
+  if(m.t==='join'&&m.name&&(!S||!$('game').classList.contains('on'))){ if(S&&!$('game').classList.contains('on')) S=null; const n=String(m.name).replace(/[<>"'`]/g,'').slice(0,12); let ch=false;
     if(n&&!PL.includes(n)&&PL.length<5){ PL.push(n); ch=true; } if(n&&PL.includes(n)&&m.av&&AVS.includes(m.av)&&AV[n]!==m.av){ AV[n]=m.av; ch=true; }
     if(ch){ saveSetup(); renderLobby(); netState([]); } }
-  if(m.t==='buy'&&!S&&PL.includes(m.name)){ if(buyAura(m.name,m.k)){ renderLobby(); netState([]); } return; }
-  if(m.t==='pick'&&!S&&PL.includes(m.name)){ const f=+m.f, o=Object.keys(ASG).find(n=>ASG[n]===f&&PL.includes(n)); if(!o||o===m.name){ ASG[m.name]=f; saveSetup(); renderLobby(); } netState([]); return; }
+  if(m.t==='buy'&&(!S||!$('game').classList.contains('on'))&&PL.includes(m.name)){ if(buyAura(m.name,m.k)){ renderLobby(); netState([]); } return; }
+  if(m.t==='pick'&&(!S||!$('game').classList.contains('on'))&&PL.includes(m.name)){ const f=+m.f, o=Object.keys(ASG).find(n=>ASG[n]===f&&PL.includes(n)); if(!o||o===m.name){ ASG[m.name]=f; saveSetup(); renderLobby(); } netState([]); return; }
   if(m.t==='act'&&S){ const seat=S.players.findIndex(p=>p.name===m.name); if(seat<0) return; if(!S.over||m.type==='pause') { if(H[m.type]&&allowed(m.type,m.d||{},seat)){ H[m.type](m.d||{}); commit(); } } return; }
   if(onlineNames().join()!==was){ if(!S) renderLobby(); else render(); netState([]); }
 }
@@ -1774,7 +1774,7 @@ function hostTick(){ let lastT=performance.now(), acc=0;
   },250); }
 $('bLocal').onclick=()=>{ sfx.click(); MODE='local'; show('lobby'); renderLobby(); };
 function hostNet(){ try{ localStorage.setItem('mwr-host-room',ROOM); }catch(e){} netStart(); setInterval(()=>{ const s=onlineNames().join(); if(s!==renderNet.s){ renderNet.s=s; if(!S) renderLobby(); else render(); netState([]); } },3000); }
-$('bHost').onclick=()=>{ sfx.click(); MODE='host'; ROOM=genCode(); PL=[]; ASG={}; AV={}; SELP=0; show('lobby'); renderLobby(); hostNet(); };
+$('bHost').onclick=()=>{ sfx.click(); MODE='host'; ROOM=genCode(); S=null; PL=[]; ASG={}; AV={}; SELP=0; show('lobby'); renderLobby(); hostNet(); };
 $('bJoin').onclick=()=>{ const c=$('joinCode').value.trim().toUpperCase(); if(c.length!==4) return toast('Type the 4-letter code.'); joinRoom(c); };
 $('bCont').onclick=()=>{ const s=load(); if(!s) return; S=s; S.paused=false;
   if(s.room){ MODE='host'; ROOM=s.room; hostNet(); toast('Same room: <b>'+ROOM+'</b> · players just refresh their page.'); } else MODE='local';
