@@ -480,7 +480,7 @@ const FAC=[
  {name:'Rift Walkers', col:'#00a3a3',em:'rift',  pw:'OPEN RIFT',    k:'rift',   n:[1,1,2,2],tgt:1, t:n=>`Turn ${pl_(n,'land')} of yours into a portal until your next turn.`},
  {name:'Jade Monks',   col:'#79c21b',em:'lotus', pw:'ENLIGHTEN',    k:'enl',    n:[1,1,2,2],      t:n=>`Answer 3 fast questions: +${pl_(n,'troop')} for each right answer.`}
 ];
-const LV=[0,3,7,12,18,25,33,42,52,63];
+const LV=[0,2,5,8,12,16,21,26,32,38]; // v11: curva mais rápida (antes nível 10 = 63 XP, ninguém chegava)
 const lvlOf=xp=>{let l=1;for(let k=1;k<LV.length;k++) if(xp>=LV[k]) l=k+1;return l;};
 const tierOf=l=>l>=10?3:l>=7?2:l>=4?1:0;
 const pwN=p=>FAC[S.players[p].f].n[tierOf(lvlOf(S.players[p].xp))];
@@ -566,7 +566,7 @@ const troopsOf=p=>S.terr.reduce((s,t)=>s+(t.o===p?t.t:0),0);
 const aliveN=()=>S.players.filter(p=>p.alive).length;
 const fz=i=>(S.terr[i].frz||0)>S.turnNo;
 const isPortal=i=>TERR[i].portal || (S.terr[i].rift||0)>S.turnNo;
-function nb(i){ const s=new Set(ADJ[i]); if(S&&S.xb) XBR.forEach(([a,b])=>{ if(a===i) s.add(b); if(b===i) s.add(a); }); if(isPortal(i)) TERR.forEach((_,j)=>{ if(j!==i&&isPortal(j)) s.add(j); }); return s; }
+function nb(i,noPortal){ const s=new Set(ADJ[i]); if(S&&S.xb) XBR.forEach(([a,b])=>{ if(a===i) s.add(b); if(b===i) s.add(a); }); if(!noPortal&&isPortal(i)) TERR.forEach((_,j)=>{ if(j!==i&&isPortal(j)) s.add(j); }); return s; }
 const enemyOf=(i,p)=>S.terr[i].o!==p;
 function fx(k,a,b){ FX.push([k,a,b]); }
 function log(h){ S.log.unshift(h); S.log.length=Math.min(S.log.length,8); }
@@ -601,7 +601,7 @@ function realmOwner(r){ const o=S.terr[REALMS[r].t[0]].o; return REALMS[r].t.eve
 function realmBonus(p){ return REALMS.map((_,r)=>r).filter(r=>realmOwner(r)===p); }
 function startTurn(){
   S.turnNo++; const pl=P(); if(pl.cd>0) pl.cd--;
-  S.phase='deploy'; S.pool=reinforcement(S.cur); S.moves=1; S.conq=0; S.undo=[]; S.mode=null; S.sel=null; S.leap=0;
+  S.phase='deploy'; S.pool=reinforcement(S.cur); S.moves=1; S.conq=0; S.undo=[]; S.mode=null; S.sel=null; S.leap=0; S.ptUsed=0; S.noAtk=[];
   S.turnLeft=(S.cfg.turnSec||0)*1000;
   const rb=realmBonus(S.cur); log(`${PN(S.cur)}'s turn: +${S.pool} troops${rb.length?' (realm bonus!)':''}.`);
   fx('turn'); checkWin();
@@ -658,8 +658,10 @@ function gainXP(p,n){ if(p<0) return; const pl=S.players[p], b=lvlOf(pl.xp); pl.
 /* ================= DEPLOY / ATTACK / MOVE ================= */
 function attackTargets(a){
   if(fz(a)) return [];
-  const s=new Set(nb(a)); if(S.leap>0) [...nb(a)].forEach(j=>nb(j).forEach(k=>s.add(k)));
-  s.delete(a); return [...s].filter(d=>S.terr[d].o!==S.cur && !fz(d));
+  // v11 (feedback 04/12): portal = 1 ataque por turno ("não quero teleporte infinito")
+  const np=!!S.ptUsed, s=new Set(nb(a,np)); if(S.leap>0) [...nb(a,np)].forEach(j=>nb(j,np).forEach(k=>s.add(k)));
+  // v11 (exploit 04/12): recuou de uma terra = não ataca ela de novo neste turno
+  s.delete(a); return [...s].filter(d=>S.terr[d].o!==S.cur && !fz(d) && !(S.noAtk||[]).includes(d));
 }
 const canAttackFrom=a=>S.terr[a].o===S.cur && S.terr[a].t>=2 && attackTargets(a).length>0;
 const moveTargets=a=>[...nb(a)].filter(b=>S.terr[b].o===S.cur&&!fz(b));
@@ -694,7 +696,7 @@ function doMove(){
 const devOf=seat=>seat<0?null:(MODE==='host'&&seatOnline(seat))?'c'+seat:'host';
 function openClash(a,d){
   const A=S.terr[a], D=S.terr[d];
-  if(!nb(a).has(d)) S.leap--;
+  if(!nb(a).has(d)) S.leap--; else if(!nb(a,true).has(d)) S.ptUsed=1;
   if(D.trap){ const dmg=Math.min(D.trap,A.t-1); A.t-=dmg; D.trap=0; log(`🐍 TRAP! ${PN(S.cur)} lost ${pl_(dmg,'troop')} at ${TN(d)}.`); fx('boom',a); fx('toast',`<b>VENOM TRAP!</b> −${dmg} troops`);
     if(A.t<2){ S.sel=null; return; } }
   const mg=makeMG();
@@ -728,7 +730,8 @@ function rollOnce(){
   let ra=Array.from({length:nA},()=>1+rnd(6)); const rr=S.reroll>0; if(rr) ra=ra.map(v=>v<=2?1+rnd(6):v);
   ra.sort((x,y)=>y-x); const rd=Array.from({length:nD},()=>1+rnd(6)).sort((x,y)=>y-x);
   const bA=ra.map(()=>0), bD=rd.map(()=>0), bo=B.bonus||{};
-  if(bo.side==='A') bA[0]+=bo.x; if(bo.side==='D') bD[0]+=bo.x; if(S.cry) bA[0]++;
+  // v11 (feedback 04/12: "10 contra 1 com +2 é impossível"): o bônus do X1 vale SÓ na 1ª rolagem
+  if(B.rolls===0){ if(bo.side==='A') bA[0]+=bo.x; if(bo.side==='D') bD[0]+=bo.x; } if(S.cry) bA[0]++;
   if(D.tower) bD[0]++; if((D.sb||0)>S.turnNo) bD[0]++;
   if(wxOn(B.d,'sun')) bA[0]++; if(wxOn(B.d,'fog')) bD[0]++;
   let lA=0,lD=0; const win=[]; for(let k=0;k<Math.min(nA,nD);k++){ if(ra[k]+bA[k]>rd[k]+bD[k]){ lD++; win.push('A'); } else { lA++; win.push('D'); } }
@@ -748,6 +751,7 @@ function rollEnd(){ const B=S.B; if(!B||B.stage!=='fight') return; B.auto=true; 
 function closeClash(){
   const B=S.B; if(!B) return;
   if(B.stage==='won'){ const A=S.terr[B.a], D=S.terr[B.d], v=clamp(B.mv,1,Math.min(3,A.t-1)); A.t-=v; D.t=v; fx('place',B.d); }
+  if(B.stage==='fight'){ S.noAtk=S.noAtk||[]; S.noAtk.push(B.d); log(`🏳 ${PN(S.cur)} retreated from ${TN(B.d)} (no new attack there this turn).`); }
   if(B.rolls>0){ if(S.reroll>0) S.reroll--; if(S.rampage>0) S.rampage--; S.cry=0; }
   // resultado do X1 pra TODO MUNDO (quem assistia não perde o final)
   const dn=B.def<0?'The Wild':esc(S.players[B.def].name), an=esc(S.players[S.cur].name);
@@ -1415,7 +1419,7 @@ function renderClash(){
     return;
   }
   MGL=null;
-  const mgLine = bo.side ? `<b style="color:${bo.side==='A'?pc(S.cur):pc(B.def)}">${bo.side==='A'?esc(S.players[S.cur].name):B.def<0?'The Wild':esc(S.players[B.def].name)}</b> won the ${MG_INFO[B.mg.type].n}: <b>+${bo.x}</b> on the best die${bo.x>1?' ⚡ PERFECT!':''}` : `Nobody won the ${MG_INFO[B.mg.type].n}. No bonus.`;
+  const mgLine = bo.side ? `<b style="color:${bo.side==='A'?pc(S.cur):pc(B.def)}">${bo.side==='A'?esc(S.players[S.cur].name):B.def<0?'The Wild':esc(S.players[B.def].name)}</b> won the ${MG_INFO[B.mg.type].n}: <b>+${bo.x}</b> on the best die in the FIRST roll${bo.x>1?' ⚡ PERFECT!':''}` : `Nobody won the ${MG_INFO[B.mg.type].n}. No bonus.`;
   const ans = B.mg.ans&&B.mg.type!=='draw' ? `<div class="ansShow">Answer: <b>${esc(B.mg.ans)}</b></div>` : B.mg.word?`<div class="ansShow">Answer: <b>${esc(B.mg.word)}</b> ${B.mg.ans&&B.mg.type==='draw'?B.mg.ans:''}</div>`:'';
   const flags=[]; if(S.cry) flags.push(['speak','Battle Cry +1']); if(S.reroll) flags.push(['dice','Second Chance']); if(S.rampage&&S.terr[B.a].t>=5) flags.push(['skull','Rampage: 4 dice']); if(S.terr[B.d].tower) flags.push(['tower','Tower +1 defense']); if((S.terr[B.d].sb||0)>S.turnNo) flags.push(['shield','Sandbags +1']); if(wxOn(B.d,'sun')) flags.push(['bolt','☀️ Heat Wave: attack +1']); if(wxOn(B.d,'fog')) flags.push(['shield','🌫️ Fog: defense +1']); if(wxOn(B.d,'storm')) flags.push(['bolt','⚡ Storm: +1 XP if you win']);
   let h=`<div class="cres">${mgLine}</div>${ans}${flags.length?`<div class="flags">${flags.map(([i,t])=>`<span class="flag">${ic(i)}${t}</span>`).join('')}</div>`:''}`;
